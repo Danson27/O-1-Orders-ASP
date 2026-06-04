@@ -1,0 +1,35 @@
+services:
+  ex2_server:
+    build:
+      context: ./ex2_server
+      dockerfile: Dockerfile.server
+    ports:
+      - "8080:8080"
+    networks:
+      - app_network
+    volumes:
+      - ./ex2_server/data:/app/data
+
+  ex3_web:
+    build:
+      context: ./ex3_web
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - ex2_server
+    networks:
+      - app_network
+    environment:
+      # These environment variables tell your Node app how to find the C++ server
+      - EX2_HOST=ex2_server
+      - EX2_PORT=8080
+
+    volumes:
+      # This creates the wormhole! 
+      # (Replace '/usr/src/app' with whatever your WORKDIR is inside your Dockerfile)
+      - ./ex3_web:/app
+
+networks:
+  app_network:
+    driver: bridge

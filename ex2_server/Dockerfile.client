@@ -1,0 +1,9 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+COPY src/client.py .
+
+# The Execution: The IP and Port must be passed as arguments.
+# Note: We will use "server_container" as the IP. Docker handles the DNS translation!
+CMD ["python3", "client.py", "server_container", "8080"]
