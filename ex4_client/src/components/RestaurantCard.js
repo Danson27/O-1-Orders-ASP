@@ -1,0 +1,25 @@
+import React from 'react';
+
+function RestaurantCard({ name, averageRating, reviews, isKosher, isDarkMode }) {
+  return (
+    <div className={`card h-100 shadow-sm border-0 ${isDarkMode ? 'bg-secondary text-white' : 'bg-white text-dark'}`}>
+      <div className="card-body p-4">
+        
+        <h5 className="card-title fw-bold fs-4 mb-3">{name}</h5>
+        
+        <div className="d-flex align-items-center mb-3">
+          <span className="badge bg-primary rounded-pill me-2 fs-6">{averageRating} ★</span>
+          <span className={isDarkMode ? 'text-light' : 'text-muted'}>({reviews} reviews)</span>
+        </div>
+
+        {/* Conditional rendering for the Kosher badge on the home screen cards */}
+        {isKosher && (
+          <span className="badge bg-success rounded-pill px-3 py-2">Kosher</span>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+export default RestaurantCard;
