@@ -1,49 +1,43 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import FoodItemCard from '../components/FoodItemCard';
 
 function RestaurantMenu({ isDarkMode, addToCart }) {
   const { id } = useParams();
+  const [restaurant, setRestaurant] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // EXACT match to the Assignment 3 Backend Models
-  const dummyRestaurants = [
-    {
-      id: "1",
-      name: "Burger Joint",
-      averageRating: 4.8,
-      isKosher: false,
-      reviews: 124,
-      products: [
-        { id: "101", restaurantId: "1", name: "Classic Burger", description: "Beef patty, lettuce, tomato, house sauce.", price: 45 },
-        { id: "102", restaurantId: "1", name: "French Fries", description: "Crispy golden fries.", price: 15 }
-      ]
-    },
-    {
-      id: "2",
-      name: "Sushi Master",
-      averageRating: 4.9,
-      isKosher: true,
-      reviews: 89,
-      products: [
-        { id: "201", restaurantId: "2", name: "Spicy Tuna Roll", description: "Tuna, spicy mayo, cucumber.", price: 35 },
-        { id: "202", restaurantId: "2", name: "Edamame", description: "Steamed soybeans with sea salt.", price: 18 }
-      ]
-    },
-    {
-      id: "3",
-      name: "Pizza Napoli",
-      averageRating: 4.6,
-      isKosher: false,
-      reviews: 210,
-      products: [
-        { id: "301", restaurantId: "3", name: "Margherita Pizza", description: "Classic tomato sauce, fresh mozzarella, basil.", price: 55 },
-        { id: "302", restaurantId: "3", name: "Garlic Bread", description: "Oven-baked bread with garlic butter and herbs.", price: 22 }
-      ]
-    }
-  ];
+  useEffect(() => {
+    const fetchMenu = async () => {
+      try {
+        // Fetch restaurant details and products concurrently
+        const [resResponse, prodResponse] = await Promise.all([
+          fetch(`http://localhost:3000/api/restaurants/${id}`),
+          fetch(`http://localhost:3000/api/restaurants/${id}/products`)
+        ]);
 
-  // Note: Backend uses string IDs (String(nextRestId++)), so we don't need parseInt here
-  const restaurant = dummyRestaurants.find(r => r.id === id); 
+        if (resResponse.ok) {
+          const resData = await resResponse.json();
+          const productsData = prodResponse.ok ? await prodResponse.json() : (resData.products || []);
+
+          setRestaurant({
+            ...resData,
+            products: productsData
+          });
+        }
+      } catch (error) {
+        console.error("Failed to fetch menu:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMenu();
+  }, [id]);
+
+  if (loading) {
+    return <div className="container mt-5"><h2>Loading Menu...</h2></div>;
+  }
 
   if (!restaurant) {
     return <div className="container mt-5"><h2>Restaurant not found</h2></div>;

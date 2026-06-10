@@ -1,25 +1,35 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 function Orders({ isDarkMode }) {
-  // EXACT match to the Assignment 3 Order Model
-  const dummyOrders = [
-    {
-      id: "1",
-      restaurantId: "2",
-      items: ["Spicy Tuna Roll", "Edamame"],
-      total: 53,
-      status: "delivered",
-      createdAt: "2026-06-07T18:30:00.000Z"
-    },
-    {
-      id: "2",
-      restaurantId: "1",
-      items: ["Classic Burger", "French Fries"],
-      total: 60,
-      status: "pending",
-      createdAt: new Date().toISOString()
-    }
-  ];
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchOrders = async () => {
+      const currentUserId = localStorage.getItem('currentUserId');
+      try {
+        const response = await fetch('http://localhost:3000/api/orders', {
+          headers: {
+            'Authorization': currentUserId ? `Bearer ${currentUserId}` : ''
+          }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setOrders(data);
+        }
+      } catch (error) {
+        console.error("Error fetching orders:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, []);
+
+  if (loading) {
+    return <div className="container mt-5 mb-5"><h2>Loading past orders...</h2></div>;
+  }
 
   return (
     <div className="container mt-5 mb-5">
@@ -27,7 +37,10 @@ function Orders({ isDarkMode }) {
       
       {/* 1-column grid for a clean, vertical list of orders */}
       <div className="row row-cols-1 g-4 w-75 mx-auto">
-        {dummyOrders.map(order => (
+        {orders.length === 0 ? (
+          <p className="text-center">No past orders found.</p>
+        ) : (
+          orders.map(order => (
           <div className="col" key={order.id}>
             <div className={`card shadow-sm border-0 ${isDarkMode ? 'bg-dark text-white border border-secondary' : 'bg-white text-dark border-0'}`}>
               <div className="card-body p-4">
@@ -49,7 +62,7 @@ function Orders({ isDarkMode }) {
                 {/* Items List */}
                 <div className="mb-4">
                   <span className="fw-semibold me-2">Items:</span>
-                  {order.items.join(', ')}
+                  {Array.isArray(order.items) ? order.items.join(', ') : 'No items'}
                 </div>
                 
                 {/* Footer Row: Total Price */}
@@ -61,7 +74,8 @@ function Orders({ isDarkMode }) {
               </div>
             </div>
           </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import React from 'react';
 
 function Cart({ cartItems, isDarkMode, closeCart, handleCheckout }) {
   // A quick math function to add up the price of everything in the cart array
-  const total = cartItems.reduce((sum, item) => sum + item.price, 0);
+  const total = cartItems.reduce((sum, item) => sum + Number(item.price), 0);
 
   return (
     <>

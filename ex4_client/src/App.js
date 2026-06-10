@@ -23,11 +23,39 @@ function App() {
     setCartItems([...cartItems, item]);
   };
 
-  // A temporary placeholder until we connect to the Assignment 3 backend
-  const handleCheckout = () => {
-    alert("Checkout clicked! This will send data to the backend soon.");
-    setCartItems([]); // Clears the cart after checkout
-    setIsCartOpen(false);
+  const handleCheckout = async () => {
+    const currentUserId = localStorage.getItem('currentUserId');
+    if (!currentUserId) {
+      alert("Please log in to place an order.");
+      return;
+    }
+
+    try {
+      const response = await fetch('http://localhost:3000/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${currentUserId}`
+        },
+        body: JSON.stringify({
+          userId: currentUserId,
+          restaurantId: cartItems.length > 0 ? cartItems[0].restaurantId : null,
+          items: cartItems.map(item => item.id), // Passing product IDs
+          total: cartItems.reduce((acc, item) => acc + Number(item.price), 0)
+        })
+      });
+
+      if (response.ok) {
+        alert("Order placed successfully!");
+        setCartItems([]); // Clears the cart after checkout
+        setIsCartOpen(false);
+      } else {
+        alert("Failed to place order.");
+      }
+    } catch (error) {
+      console.error("Checkout error:", error);
+      alert("Network error while placing order.");
+    }
   };
 
   return (
