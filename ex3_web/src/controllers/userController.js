@@ -1,7 +1,23 @@
 const userModel = require('../models/userModels');
+const fs = require('fs'); // Required for renaming
 
 function createUser(req, res) {
   const { username, password, name, phone, address } = req.body;
+  
+  let profilePicPath = 'uploads/default-avatar.png';
+
+  if (req.file) {
+    // 1. Get the current path
+    const oldPath = req.file.path;
+    // 2. Create a new path with .png added
+    const newPath = req.file.path + '.png';
+    
+    // 3. Rename the file on the disk
+    fs.renameSync(oldPath, newPath);
+    
+    // 4. Update the path string to include the extension and fix slashes
+    profilePicPath = newPath.replace(/\\/g, '/');
+  }
 
   if (!username || !password || !name || !phone || !address) {
     return res.status(400).json({ error: 'Missing required fields' });
@@ -13,14 +29,16 @@ function createUser(req, res) {
     return res.status(400).json({ error: 'Username already exists' });
   }
 
-  const user = userModel.createUser(username, password, name, phone, address);
+  // Pass the final profilePicPath (with .png) to your model
+  const user = userModel.createUser(username, password, name, phone, address, profilePicPath);
 
   const userWithoutPassword = {
     id: user.id,
     username: user.username,
     name: user.name,
     phone: user.phone,
-    address: user.address
+    address: user.address,
+    profilePic: profilePicPath 
   };
 
   res
@@ -41,7 +59,9 @@ function getUserById(req, res) {
     username: user.username,
     name: user.name,
     phone: user.phone,
-    address: user.address
+    address: user.address,
+    // Ensure the fallback is used if user.profilePic is missing
+    profilePic: user.profilePic || 'uploads/default-avatar.png'
   });
 }
 

@@ -1,6 +1,9 @@
+
 import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom'; 
 
 function Login() {
+    const navigate = useNavigate();
     const [formData, setFormData] = useState({
         username: '',
         password: ''
@@ -56,6 +59,8 @@ function Login() {
             });
 
             const data = await response.json();
+            // temp add
+            console.log("Backend Login Response:", data);
 
             if (response.ok) {
                 // SUCCESS: Store user metadata locally
@@ -63,11 +68,14 @@ function Login() {
                 
                 setIsSubmitting(false);
                 setLoginSuccess(true);
+                setTimeout(() => {
+                    navigate('/'); 
+                }, 1000);
                 
-                setFormData({
-                    username: '',
-                    password: ''
-                });
+                // setFormData({
+                //     username: '',
+                //     password: ''
+                // });
             } else {
                 // FAILED: Display backend authorization errors
                 setIsSubmitting(false);
@@ -87,7 +95,7 @@ function Login() {
             
             {loginSuccess && (
                 <div style={{ padding: '10px', backgroundColor: '#d4edda', color: '#155724', borderRadius: '4px', marginBottom: '15px' }}>
-                    Login successful! Redirecting...
+                    Login successful! Your hunger is one step closer to being gone...
                 </div>
             )}
 
@@ -135,6 +143,7 @@ function Login() {
                     {isSubmitting ? 'Logging In...' : 'Log In'}
                 </button>
             </form>
+            <p>Don't have an account? <Link to="/register">Sign up here</Link></p>
         </div>
     );
 }

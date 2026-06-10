@@ -1,5 +1,7 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
+
 
 const userRoutes = require('./src/routes/userRoutes');
 const tokenRoutes = require('./src/routes/tokenRoutes');
@@ -10,6 +12,7 @@ const searchRoutes = require('./src/routes/searchRoutes');
 
 const app = express();
 app.use(cors());
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 //  Disable ETag generation
 app.disable('etag');
 
