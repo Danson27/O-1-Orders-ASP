@@ -1,4 +1,5 @@
 const express = require('express');
+const cors = require('cors');
 
 const userRoutes = require('./src/routes/userRoutes');
 const tokenRoutes = require('./src/routes/tokenRoutes');
@@ -8,6 +9,7 @@ const orderRoutes = require('./src/routes/orderRoutes');
 const searchRoutes = require('./src/routes/searchRoutes');
 
 const app = express();
+app.use(cors());
 //  Disable ETag generation
 app.disable('etag');
 

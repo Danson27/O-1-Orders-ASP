@@ -6,6 +6,9 @@ function Register() {
         username: '',
         password: '',
         passwordConfirm: '',
+        name: '',
+        phone:'',
+        address:'',
         profilePic: null
     });
 
@@ -49,15 +52,19 @@ function Register() {
     const validateForm = () => {
         let newErrors = {};
 
+        // Username Rules
+        const usernameRegex = /^[a-z0-9]+$/;
         // Check if required text fields are empty
-        if (!formData.username.trim()) newErrors.username = "Username is required";
-        
+        if (!formData.username.trim()) {newErrors.username = "Username is required";}
+        else if (!usernameRegex.test(formData.username)) {
+            newErrors.username = "Username can only contain lowercase letters and numbers (no spaces)";
+        }
+
         // Password Rules: Min 8 chars, must contain a letter and a number
         const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
         
-        if (!formData.password) {
-            newErrors.password = "Password is required";
-        } else if (!passwordRegex.test(formData.password)) {
+        if (!formData.password) { newErrors.password = "Password is required"; } 
+        else if (!passwordRegex.test(formData.password)) {
             newErrors.password = "Password must be at least 8 characters and include a letter and a number";
         }
 
@@ -71,14 +78,17 @@ function Register() {
             newErrors.profilePic = "Please upload a profile picture";
         }
 
+        // Backend Fields Validation
+        if (!formData.name.trim()) newErrors.name = "Name is required";
+        if (!formData.phone.trim()) newErrors.phone = "Phone number is required";
+        if (!formData.address.trim()) newErrors.address = "Address is required";
+
         return newErrors;
     };
 
     // Handle Form Submission
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault(); // Prevent the default browser refresh
-
-        
         // Reset the success message if they try to submit again
         setSubmitSuccess(false);
         
@@ -92,24 +102,48 @@ function Register() {
 
         // If valid, simulate submission
         setIsSubmitting(true);
-        console.log("Validation passed! Form Data ready for API:", formData);
-        
-        // TODO: Call the fetch() API function here to send data to Ex3 server
-        // Example: await registerUser(formData);
-        
-        // Reset the submission state after a delay (just for testing the UI)
-        setTimeout(() => {
-            setIsSubmitting(false);
+        try {
+            const submitData = new FormData();
+            submitData.append('username', formData.username);
+            submitData.append('password', formData.password);
+            submitData.append('name', formData.name);
+            submitData.append('phone', formData.phone);
+            submitData.append('address', formData.address);
+            
+            // Append the actual file object
+            if (formData.profilePic) {
+                submitData.append('profilePic', formData.profilePic);
+            }
 
-            setSubmitSuccess(true);
-
-            setFormData({
-                username: '',
-                password: '',
-                passwordConfirm: '',
-                profilePic: null
+            const response = await fetch('http://localhost:3000/api/users', {
+                method: 'POST',
+                body: submitData 
             });
-        }, 2000)
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setSubmitSuccess(true);
+                setIsSubmitting(false);
+                setFormData({
+                    username: '',
+                    password: '',
+                    passwordConfirm: '',
+                    name: '',
+                    phone: '',
+                    address: '',
+                    profilePic: null
+                });
+            } else {
+                setIsSubmitting(false);
+                setErrors({ submit: data.error || "Registration failed. Please try again." });
+            }
+
+        } catch (networkError) {
+            setIsSubmitting(false);
+            console.error("Network request failed:", networkError);
+            setErrors({ submit: "Could not connect to the server. Try again later." });
+        }
     };
 
    return (
@@ -120,6 +154,12 @@ function Register() {
             {submitSuccess && (
                 <div style={{ padding: '10px', backgroundColor: '#d4edda', color: '#155724', borderRadius: '4px', marginBottom: '15px' }}>
                     Registration successful! You can now log in.
+                </div>
+            )}
+            {/* Display Server Errors (Like "Username already exists") */}
+            {errors.submit && (
+                <div style={{ padding: '10px', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '4px', marginBottom: '15px' }}>
+                    {errors.submit}
                 </div>
             )}
 
@@ -133,14 +173,28 @@ function Register() {
                         name="username" 
                         value={formData.username} 
                         onChange={handleChange} 
+                        placeholder="Lowercase letters & numbers only"
                         style={{ padding: '8px', borderColor: errors.username ? 'red' : '#ccc' }}
                     />
                     {errors.username && <span style={{ color: 'red', fontSize: '12px' }}>{errors.username}</span>}
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <label htmlFor="name">Name</label>
+                    <input 
+                        type="text" 
+                        id="name" 
+                        name="name" 
+                        value={formData.name} 
+                        onChange={handleChange} 
+                        placeholder= "The name that others will see"
+                        style={{ padding: '8px', borderColor: errors.name ? 'red' : '#ccc' }}
+                    />
+                    {errors.name && <span style={{ color: 'red', fontSize: '12px' }}>{errors.name}</span>}
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <label htmlFor="password">Password</label>
-                    {/* placeholder text to guide the user */}
                     <input 
                         type="password" 
                         id="password" 
@@ -165,7 +219,30 @@ function Register() {
                     />
                     {errors.passwordConfirm && <span style={{ color: 'red', fontSize: '12px' }}>{errors.passwordConfirm}</span>}
                 </div>
-
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <label htmlFor="phone">Phone Number</label>
+                    <input 
+                        type="tel" 
+                        id="phone" 
+                        name="phone" 
+                        value={formData.phone} 
+                        onChange={handleChange} 
+                        style={{ padding: '8px', borderColor: errors.phone ? 'red' : '#ccc' }}
+                    />
+                    {errors.phone && <span style={{ color: 'red', fontSize: '12px' }}>{errors.phone}</span>}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <label htmlFor="address">Delivery Address</label>
+                    <input 
+                        type="text" 
+                        id="address" 
+                        name="address" 
+                        value={formData.address} 
+                        onChange={handleChange} 
+                        style={{ padding: '8px', borderColor: errors.address ? 'red' : '#ccc' }}
+                    />
+                    {errors.address && <span style={{ color: 'red', fontSize: '12px' }}>{errors.address}</span>}
+                </div>
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <label htmlFor="profilePic">Profile Picture</label>
                     <input 
