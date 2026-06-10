@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Register from './pages/Register';
+import Login from './pages/Login';
 import Header from './components/Header';
 import Home from './pages/Home';
 import RestaurantMenu from './pages/RestaurantMenu';
@@ -48,7 +49,7 @@ function App() {
           <Route path="/restaurant/:id" element={<RestaurantMenu isDarkMode={isDarkMode} addToCart={addToCart} />} />
           
           <Route path="/orders" element={<Orders isDarkMode={isDarkMode} />} />
-          <Route path="/login" element={<div className="container mt-5"><h2>Login Page Placeholder</h2></div>} />
+          <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
         </Routes>
 
