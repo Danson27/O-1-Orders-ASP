@@ -1,5 +1,3 @@
-
-
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -13,7 +11,8 @@ function Header({ toggleTheme, isDarkMode, openCart, cartItemCount }) {
       const fetchUser = async () => {
         try {
           const response = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
-            headers: { 'Authorization': `Bearer ${currentUserId}` }
+            // FIXED: Updated to 'user-id' to match your backend security!
+            headers: { 'user-id': currentUserId } 
           });
           if (response.ok) {
             const data = await response.json();
@@ -59,6 +58,11 @@ function Header({ toggleTheme, isDarkMode, openCart, cartItemCount }) {
           >
             {isDarkMode ? '🌙' : '☀️'}
           </button>
+
+          {/* ADMIN LINK ADDED HERE */}
+          <Link to="/admin" className="text-decoration-none fw-bold text-danger">
+            ⚙️ Admin
+          </Link>
 
           {/* Orders Link */}
           <Link to="/orders" className={`text-decoration-none fw-semibold ${isDarkMode ? 'text-white' : 'text-dark'}`}>

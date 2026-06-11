@@ -2,29 +2,37 @@ import React, { useState, useEffect } from 'react';
 
 function Orders({ isDarkMode }) {
   const [orders, setOrders] = useState([]);
+  const [restaurants, setRestaurants] = useState([]); // <-- New state to hold restaurant dictionary
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchOrders = async () => {
+    const fetchData = async () => {
       const currentUserId = localStorage.getItem('currentUserId');
       try {
-        const response = await fetch('http://localhost:3000/api/orders', {
-          headers: {
-            'Authorization': currentUserId ? `Bearer ${currentUserId}` : ''
-          }
+        // 1. Fetch Orders
+        const ordersRes = await fetch('http://localhost:3000/api/orders', {
+          headers: { 'user-id': currentUserId || '' }
         });
-        if (response.ok) {
-          const data = await response.json();
-          setOrders(data);
+        
+        // 2. Fetch Restaurants (so we can translate IDs to Names)
+        const restRes = await fetch('http://localhost:3000/api/restaurants');
+
+        if (ordersRes.ok && restRes.ok) {
+          const ordersData = await ordersRes.json();
+          const restData = await restRes.json();
+          
+          // REVERSE the array so the newest orders show up first
+          setOrders([...ordersData].reverse()); 
+          setRestaurants(restData);
         }
       } catch (error) {
-        console.error("Error fetching orders:", error);
+        console.error("Error fetching data:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchOrders();
+    fetchData();
   }, []);
 
   if (loading) {
@@ -35,46 +43,61 @@ function Orders({ isDarkMode }) {
     <div className="container mt-5 mb-5">
       <h2 className="fw-bold mb-4">Your Past Orders</h2>
       
-      {/* 1-column grid for a clean, vertical list of orders */}
       <div className="row row-cols-1 g-4 w-75 mx-auto">
         {orders.length === 0 ? (
           <p className="text-center">No past orders found.</p>
         ) : (
-          orders.map(order => (
-          <div className="col" key={order.id}>
-            <div className={`card shadow-sm border-0 ${isDarkMode ? 'bg-dark text-white border border-secondary' : 'bg-white text-dark border-0'}`}>
-              <div className="card-body p-4">
-                
-                {/* Header Row: Order ID and Status Badge */}
-                <div className="d-flex justify-content-between align-items-center mb-2">
-                  <h5 className="fw-bold mb-0">Order #{order.id}</h5>
-                  <span className={`badge ${order.status === 'delivered' ? 'bg-success' : 'bg-warning text-dark'} rounded-pill px-3 py-2`}>
-                    {order.status.toUpperCase()}
-                  </span>
-                </div>
-                
-                {/* Date Formatting */}
-                <p className={`small mb-3 ${isDarkMode ? 'text-light' : 'text-muted'}`}>
-                  <div>Placed on: {new Date(order.createdAt).toLocaleDateString()}</div>
-                  <div>Restaurant ID: {order.restaurantId}</div>
-                </p>
-                
-                {/* Items List */}
-                <div className="mb-4">
-                  <span className="fw-semibold me-2">Items:</span>
-                  {Array.isArray(order.items) ? order.items.join(', ') : 'No items'}
-                </div>
-                
-                {/* Footer Row: Total Price */}
-                <div className={`d-flex justify-content-between align-items-center border-top pt-3 ${isDarkMode ? 'border-secondary' : ''}`}>
-                  <span className="fw-bold">Total</span>
-                  <span className="fw-bold text-primary fs-5">₪{Number(order.total).toFixed(2)}</span>
-                </div>
+          orders.map(order => {
+            
+            // --- THE LOOKUP TRANSLATOR ---
+            // 1. Find the restaurant that matches the ID
+            const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
+            const restaurantName = restaurant ? restaurant.name : 'Unknown Restaurant';
 
+            // 2. Find the food names based on the item IDs
+            const itemNames = order.items && order.items.length > 0 
+              ? order.items.map(itemId => {
+                  const product = restaurant?.products?.find(p => String(p.id) === String(itemId));
+                  return product ? product.name : `Item #${itemId}`;
+                }).join(', ')
+              : 'Custom Order';
+
+            return (
+            <div className="col" key={order.id}>
+              <div className={`card shadow-sm border-0 ${isDarkMode ? 'bg-dark text-white border border-secondary' : 'bg-white text-dark border-0'}`}>
+              <div className="card-body p-4">
+                  
+                  {/* Header Row: Now displays Restaurant Name */}
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <h5 className="fw-bold mb-0">{restaurantName}</h5>
+                    <span className={`badge ${order.status === 'delivered' ? 'bg-success' : 'bg-warning text-dark'} rounded-pill px-3 py-2`}>
+                      {order.status ? order.status.toUpperCase() : 'PENDING'}
+                    </span>
+                  </div>
+                  
+                  {/* Date & Food Items */}
+                  <div className={`small mb-3 ${isDarkMode ? 'text-light' : 'text-muted'}`}>
+                    <div>Placed on: {new Date(order.createdAt || Date.now()).toLocaleDateString()}</div>
+                    {/* fs-6 makes the food text slightly larger than the date, but smaller than the h5 header */}
+                    <div className="mt-1 fs-6 fw-medium text-body">{itemNames}</div> 
+                  </div>
+                  
+                  {/* Order ID */}
+                  <div className="mb-4 text-muted small">
+                    <span className="fw-semibold me-2">Order ID:</span>
+                    #{order.id}
+                  </div>
+                  
+                  {/* Footer Row: Total Price */}
+                  <div className={`d-flex justify-content-between align-items-center border-top pt-3 ${isDarkMode ? 'border-secondary' : ''}`}>
+                    <span className="fw-bold">Total</span>
+                    <span className="fw-bold text-primary fs-5">₪{Number(order.total).toFixed(2)}</span>
+                </div>
+                </div>
               </div>
             </div>
-          </div>
-          ))
+            )
+          })
         )}
       </div>
     </div>

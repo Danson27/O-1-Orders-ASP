@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Register from './pages/Register';
 import Login from './pages/Login';
 import Header from './components/Header';
@@ -7,9 +7,27 @@ import Home from './pages/Home';
 import RestaurantMenu from './pages/RestaurantMenu';
 import Orders from './pages/Orders';
 import Cart from './components/Cart';
-import Profile from './pages/Profile'; // <-- Added for Requirement #5
+import Profile from './pages/Profile'; 
+import Admin from './pages/Admin';
 
-// 1. Create an inner component to handle layout and routing
+// CREATE the ProtectedRoute component
+// This acts as a security checkpoint for your routes
+
+function ProtectedRoute({ children }) {
+  const currentUserId = localStorage.getItem('currentUserId');
+  
+  if (!currentUserId) {
+    // If no user is found, redirect them immediately to /register
+    return <Navigate to="/register" replace />;
+  }
+  
+  // If they are logged in, let them proceed to the requested component
+  return children;
+}
+
+
+
+// Create an inner component to handle layout and routing
 // This allows us to safely use the useLocation() hook
 function AppContent({ 
   isDarkMode, 
@@ -46,9 +64,8 @@ function AppContent({
         <Route path="/orders" element={<Orders isDarkMode={isDarkMode} />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        
-        {/* Placeholder for Requirement #5 */}
         <Route path="/profile" element={<Profile isDarkMode={isDarkMode} />} />
+        <Route path="/admin" element={<ProtectedRoute> <Admin isDarkMode={isDarkMode} /> </ProtectedRoute> } />
       </Routes>
 
       {isCartOpen && (
@@ -89,7 +106,7 @@ function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${currentUserId}`
+          'user-id': currentUserId
         },
         body: JSON.stringify({
           userId: currentUserId,

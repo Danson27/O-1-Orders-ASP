@@ -9,6 +9,7 @@ function Profile({ isDarkMode }) {
   const [user, setUser] = useState(null);
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [restaurants, setRestaurants] = useState([]);
 
   // --- Fetch Initial Data ---
   useEffect(() => {
@@ -18,34 +19,35 @@ function Profile({ isDarkMode }) {
     }
 
     const fetchUserData = async () => {
-      try {
-        // 1. Fetch User Details
-        const userRes = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
-          headers: { 'Authorization': `Bearer ${currentUserId}` }
-        });
-        
-        if (userRes.ok) {
-          const userData = await userRes.json();
-          setUser(userData);
-        }
-
-        // 2. Fetch User Orders
-        const ordersRes = await fetch('http://localhost:3000/api/orders', {
-          headers: { 'Authorization': `Bearer ${currentUserId}` }
-        });
-
-        if (ordersRes.ok) {
-          const ordersData = await ordersRes.json();
-          // Filter orders just for this user
-          const myOrders = ordersData.filter(o => String(o.userId) === String(currentUserId));
-          setOrders(myOrders);
-        }
-      } catch (error) {
-        console.error("Failed to load profile data:", error);
-      } finally {
-        setIsLoading(false);
+    try {
+      // 1. Fetch User Details
+      const userRes = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
+        headers: { 'user-id': currentUserId } 
+      });
+      if (userRes.ok) {
+        setUser(await userRes.json());
       }
-    };
+
+      // 2. Fetch User Orders & Restaurants
+      const ordersRes = await fetch('http://localhost:3000/api/orders', {
+        headers: { 'user-id': currentUserId } 
+      });
+      const restRes = await fetch('http://localhost:3000/api/restaurants'); // <-- New fetch
+
+      if (ordersRes.ok && restRes.ok) {
+        const ordersData = await ordersRes.json();
+        const restData = await restRes.json(); // <-- New parse
+        
+        const myOrders = ordersData.filter(o => String(o.userId) === String(currentUserId));
+        setOrders(myOrders.reverse()); // <-- Reversed for consistency!
+        setRestaurants(restData); // <-- Save to state
+      }
+    } catch (error) {
+      console.error("Failed to load profile data:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
     fetchUserData();
   }, [currentUserId, navigate]);
@@ -138,15 +140,22 @@ if (!user) return (
                 </div>
               ) : (
                 <ul className="list-group list-group-flush">
-                  {orders.map((order, idx) => (
-                    <li key={idx} className={`list-group-item d-flex justify-content-between align-items-center px-0 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
-                      <div>
-                        <strong className="d-block">Order #{order.id || idx + 1}</strong>
-                        <small className="text-muted">{order.items?.length || 0} items</small>
-                      </div>
-                      <span className="badge bg-primary rounded-pill fs-6 px-3 py-2 shadow-sm">₪{Number(order.total).toFixed(2)}</span>
-                    </li>
-                  ))}
+                  {orders.map((order, idx) => {
+                    // --- THE LOOKUP TRANSLATOR ---
+                    const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
+                    const restaurantName = restaurant ? restaurant.name : `Order #${order.id}`;
+
+                    return (
+                      <li key={order.id || idx} className={`list-group-item d-flex justify-content-between align-items-center px-0 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
+                        <div>
+                          {/* Replaced Order ID with Restaurant Name */}
+                          <strong className="d-block">{restaurantName}</strong> 
+                          <small className="text-muted">{order.items?.length || 0} items</small>
+                        </div>
+                        <span className="badge bg-primary rounded-pill fs-6 px-3 py-2 shadow-sm">₪{Number(order.total).toFixed(2)}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
