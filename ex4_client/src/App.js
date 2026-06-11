@@ -1,69 +1,147 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Register from './pages/Register';
 import Login from './pages/Login';
 import Header from './components/Header';
 import Home from './pages/Home';
 import RestaurantMenu from './pages/RestaurantMenu';
 import Orders from './pages/Orders';
-import Cart from './components/Cart'; // 1. Import your new Cart drawer
+import Cart from './components/Cart';
+import Profile from './pages/Profile'; 
+import Admin from './pages/Admin';
 
-function App() {
-  const [isDarkMode, setIsDarkMode] = useState(false);
+// CREATE the ProtectedRoute component
+// This acts as a security checkpoint for your routes
 
-  // --- NEW: Global Cart State ---
-  const [cartItems, setCartItems] = useState([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
+function ProtectedRoute({ children }) {
+  const currentUserId = localStorage.getItem('currentUserId');
+  
+  if (!currentUserId) {
+    // If no user is found, redirect them immediately to /register
+    return <Navigate to="/register" replace />;
+  }
+  
+  // If they are logged in, let them proceed to the requested component
+  return children;
+}
 
-  const toggleTheme = () => setIsDarkMode(!isDarkMode);
-  const openCart = () => setIsCartOpen(true);
-  const closeCart = () => setIsCartOpen(false);
-  const addToCart = (item) => {
-    // This takes all existing cart items (...cartItems), adds the new item to the end, and updates the state
-    setCartItems([...cartItems, item]);
-  };
 
-  // A temporary placeholder until we connect to the Assignment 3 backend
-  const handleCheckout = () => {
-    alert("Checkout clicked! This will send data to the backend soon.");
-    setCartItems([]); // Clears the cart after checkout
-    setIsCartOpen(false);
-  };
+
+// Create an inner component to handle layout and routing
+// This allows us to safely use the useLocation() hook
+function AppContent({ 
+  isDarkMode, 
+  toggleTheme, 
+  cartItems, 
+  isCartOpen, 
+  openCart, 
+  closeCart, 
+  handleCheckout, 
+  addToCart 
+}) {
+  const location = useLocation();
+  
+  // 2. The Smart Header Logic (Requirements #3 & #4)
+  // Evaluates to true if the URL is exactly /login or /register
+  const hideHeader = location.pathname === '/login' || location.pathname === '/register';
 
   return (
-    <BrowserRouter>
-      <div className={`min-vh-100 pb-5 ${isDarkMode ? 'bg-dark text-white' : 'bg-light text-dark'}`}>
-        
-        {/* Pass the openCart function and the item count to the Header */}
+    <div className={`min-vh-100 pb-5 ${isDarkMode ? 'bg-dark text-white' : 'bg-light text-dark'}`}>
+      
+      {/* 3. Only render the Header if hideHeader is false */}
+      {!hideHeader && (
         <Header 
           toggleTheme={toggleTheme} 
           isDarkMode={isDarkMode} 
           openCart={openCart} 
           cartItemCount={cartItems.length} 
         />
-        
-        <Routes>
-          <Route path="/" element={<Home isDarkMode={isDarkMode} />} />
-          
-          {/* The single, correct Menu route with the addToCart prop included */}
-          <Route path="/restaurant/:id" element={<RestaurantMenu isDarkMode={isDarkMode} addToCart={addToCart} />} />
-          
-          <Route path="/orders" element={<Orders isDarkMode={isDarkMode} />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-        </Routes>
+      )}
+      
+      <Routes>
+        <Route path="/" element={<Home isDarkMode={isDarkMode} />} />
+        <Route path="/restaurant/:id" element={<RestaurantMenu isDarkMode={isDarkMode} addToCart={addToCart} />} />
+        <Route path="/orders" element={<Orders isDarkMode={isDarkMode} />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/profile" element={<Profile isDarkMode={isDarkMode} />} />
+        <Route path="/admin" element={<ProtectedRoute> <Admin isDarkMode={isDarkMode} /> </ProtectedRoute> } />
+      </Routes>
 
-        {/* 2. The Conditional Cart: Only draws on the screen if isCartOpen is true */}
-        {isCartOpen && (
-          <Cart 
-            cartItems={cartItems} 
-            isDarkMode={isDarkMode} 
-            closeCart={closeCart} 
-            handleCheckout={handleCheckout} 
-          />
-        )}
+      {isCartOpen && (
+        <Cart 
+          cartItems={cartItems} 
+          isDarkMode={isDarkMode} 
+          closeCart={closeCart} 
+          handleCheckout={handleCheckout} 
+        />
+      )}
+    </div>
+  );
+}
 
-      </div>
+// 4. The Main App Component
+function App() {
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [cartItems, setCartItems] = useState([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  const toggleTheme = () => setIsDarkMode(!isDarkMode);
+  const openCart = () => setIsCartOpen(true);
+  const closeCart = () => setIsCartOpen(false);
+  
+  const addToCart = (item) => {
+    setCartItems([...cartItems, item]);
+  };
+
+  const handleCheckout = async () => {
+    const currentUserId = localStorage.getItem('currentUserId');
+    if (!currentUserId) {
+      alert("Please log in to place an order.");
+      return;
+    }
+
+    try {
+      const response = await fetch('http://localhost:3000/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'user-id': currentUserId
+        },
+        body: JSON.stringify({
+          userId: currentUserId,
+          restaurantId: cartItems.length > 0 ? cartItems[0].restaurantId : null,
+          items: cartItems.map(item => item.id),
+          total: cartItems.reduce((acc, item) => acc + Number(item.price), 0)
+        })
+      });
+
+      if (response.ok) {
+        alert("Order placed successfully!");
+        setCartItems([]);
+        setIsCartOpen(false);
+      } else {
+        alert("Failed to place order.");
+      }
+    } catch (error) {
+      console.error("Checkout error:", error);
+      alert("Network error while placing order.");
+    }
+  };
+
+  return (
+    <BrowserRouter>
+      {/* Pass all state and functions down to the inner content wrapper */}
+      <AppContent 
+        isDarkMode={isDarkMode}
+        toggleTheme={toggleTheme}
+        cartItems={cartItems}
+        isCartOpen={isCartOpen}
+        openCart={openCart}
+        closeCart={closeCart}
+        handleCheckout={handleCheckout}
+        addToCart={addToCart}
+      />
     </BrowserRouter>
   );
 }

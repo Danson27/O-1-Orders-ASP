@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+
 
 function Register() {
+
+    const navigate = useNavigate();
     // State for the input fields
     const [formData, setFormData] = useState({
         username: '',
@@ -12,6 +16,7 @@ function Register() {
         profilePic: null
     });
 
+    const [useDefaultPic, setUseDefaultPic] = useState(false);
     // State for validation errors
     const [errors, setErrors] = useState({});
     
@@ -73,9 +78,9 @@ function Register() {
             newErrors.passwordConfirm = "Passwords do not match";
         }
 
-        // Profile Picture Check
-        if (!formData.profilePic) {
-            newErrors.profilePic = "Please upload a profile picture";
+        // Profile Picture Check: Only require it if they DID NOT check the default box
+        if (!useDefaultPic && !formData.profilePic) {
+            newErrors.profilePic = "Please upload a profile picture or use the default option";
         }
 
         // Backend Fields Validation
@@ -110,8 +115,8 @@ function Register() {
             submitData.append('phone', formData.phone);
             submitData.append('address', formData.address);
             
-            // Append the actual file object
-            if (formData.profilePic) {
+            // Append the actual file object ONLY if the default box is not checked
+            if (!useDefaultPic && formData.profilePic) {
                 submitData.append('profilePic', formData.profilePic);
             }
 
@@ -134,6 +139,10 @@ function Register() {
                     address: '',
                     profilePic: null
                 });
+                // Wait 1.5 seconds so they see the success message, then redirect to login
+                setTimeout(() => {
+                    navigate('/login');
+                }, 1500);
             } else {
                 setIsSubmitting(false);
                 setErrors({ submit: data.error || "Registration failed. Please try again." });
@@ -146,17 +155,17 @@ function Register() {
         }
     };
 
-   return (
+  return (
         <div className="register-container" style={{ maxWidth: '400px', margin: '0 auto', padding: '20px' }}>
             <h2>Create an Account</h2>
             
             {/* Success Message Block */}
             {submitSuccess && (
                 <div style={{ padding: '10px', backgroundColor: '#d4edda', color: '#155724', borderRadius: '4px', marginBottom: '15px' }}>
-                    Registration successful! You can now log in.
+                    Registration successful! Redirecting to login...
                 </div>
             )}
-            {/* Display Server Errors (Like "Username already exists") */}
+            {/* Display Server Errors */}
             {errors.submit && (
                 <div style={{ padding: '10px', backgroundColor: '#f8d7da', color: '#721c24', borderRadius: '4px', marginBottom: '15px' }}>
                     {errors.submit}
@@ -219,6 +228,7 @@ function Register() {
                     />
                     {errors.passwordConfirm && <span style={{ color: 'red', fontSize: '12px' }}>{errors.passwordConfirm}</span>}
                 </div>
+                
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <label htmlFor="phone">Phone Number</label>
                     <input 
@@ -231,6 +241,7 @@ function Register() {
                     />
                     {errors.phone && <span style={{ color: 'red', fontSize: '12px' }}>{errors.phone}</span>}
                 </div>
+                
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <label htmlFor="address">Delivery Address</label>
                     <input 
@@ -243,17 +254,41 @@ function Register() {
                     />
                     {errors.address && <span style={{ color: 'red', fontSize: '12px' }}>{errors.address}</span>}
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <label htmlFor="profilePic">Profile Picture</label>
+
+                {/* THE NEW CHECKBOX FOR DEFAULT PICTURE */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <input 
-                        type="file" 
-                        id="profilePic" 
-                        name="profilePic" 
-                        accept="image/*" 
-                        onChange={handleFileChange} 
+                        type="checkbox" 
+                        id="defaultPicCheck" 
+                        checked={useDefaultPic}
+                        onChange={(e) => {
+                            setUseDefaultPic(e.target.checked);
+                            // Clear picture error if they check the box
+                            if (e.target.checked && errors.profilePic) {
+                                setErrors(prev => ({ ...prev, profilePic: null }));
+                            }
+                        }}
+                        style={{ width: '16px', height: '16px', cursor: 'pointer' }}
                     />
-                    {errors.profilePic && <span style={{ color: 'red', fontSize: '12px' }}>{errors.profilePic}</span>}
+                    <label htmlFor="defaultPicCheck" style={{ cursor: 'pointer', margin: 0 }}>
+                        I don't have a picture (Use default)
+                    </label>
                 </div>
+
+                {/* Conditionally render the File Input ONLY if the box is NOT checked */}
+                {!useDefaultPic && (
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        <label htmlFor="profilePic">Profile Picture</label>
+                        <input 
+                            type="file" 
+                            id="profilePic" 
+                            name="profilePic" 
+                            accept="image/*" 
+                            onChange={handleFileChange} 
+                        />
+                        {errors.profilePic && <span style={{ color: 'red', fontSize: '12px' }}>{errors.profilePic}</span>}
+                    </div>
+                )}
 
                 <button 
                     type="submit" 
@@ -265,12 +300,17 @@ function Register() {
                         border: 'none', 
                         borderRadius: '4px',
                         cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                        fontWeight: 'bold'
+                        fontWeight: 'bold',
+                        marginTop: '10px'
                     }}
                 >
                     {isSubmitting ? 'Signing Up...' : 'Sign Up'}
                 </button>
             </form>
+            
+            <div style={{ marginTop: '20px', textAlign: 'center' }}>
+                <p>Already have an account? <Link to="/login">Log in here</Link></p>
+            </div>
         </div>
     );
 }

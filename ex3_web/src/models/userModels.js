@@ -2,14 +2,15 @@ const db = require('../data/db');
 
 let nextUserId = 1;
 
-function createUser(username, password, name, phone, address) {
+function createUser(username, password, name, phone, address, profilePic) {
   const user = {
     id: String(nextUserId++),
     username,
     password,
     name,
     phone,
-    address
+    address,
+    profilePic: profilePic
   };
 
   db.users.push(user);
