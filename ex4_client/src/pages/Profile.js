@@ -10,6 +10,19 @@ function Profile({ isDarkMode }) {
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [restaurants, setRestaurants] = useState([]);
+  
+  // --- Review States ---
+  const [reviewRestId, setReviewRestId] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+
+  // --- 1. Figure out which restaurants they can review ---
+  // We use a Set to remove duplicates (so if they ordered Japanika 3 times, it only shows up once)
+  const orderedRestaurantIds = [...new Set(orders.map(o => String(o.restaurantId)))];
+  
+  // Map those IDs back to the full restaurant objects
+  const eligibleRestaurants = orderedRestaurantIds
+    .map(id => restaurants.find(r => String(r.id) === id))
+    .filter(Boolean); // removes any nulls/undefined
 
   // --- Fetch Initial Data ---
   useEffect(() => {
@@ -19,40 +32,67 @@ function Profile({ isDarkMode }) {
     }
 
     const fetchUserData = async () => {
-    try {
-      // 1. Fetch User Details
-      const userRes = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
-        headers: { 'user-id': currentUserId } 
-      });
-      if (userRes.ok) {
-        setUser(await userRes.json());
-      }
+      try {
+        // 1. Fetch User Details
+        const userRes = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
+          headers: { 'user-id': currentUserId } 
+        });
+        if (userRes.ok) {
+          setUser(await userRes.json());
+        }
 
-      // 2. Fetch User Orders & Restaurants
-      const ordersRes = await fetch('http://localhost:3000/api/orders', {
-        headers: { 'user-id': currentUserId } 
-      });
-      const restRes = await fetch('http://localhost:3000/api/restaurants'); // <-- New fetch
+        // 2. Fetch User Orders & Restaurants
+        const ordersRes = await fetch('http://localhost:3000/api/orders', {
+          headers: { 'user-id': currentUserId } 
+        });
+        const restRes = await fetch('http://localhost:3000/api/restaurants');
 
-      if (ordersRes.ok && restRes.ok) {
-        const ordersData = await ordersRes.json();
-        const restData = await restRes.json(); // <-- New parse
-        
-        const myOrders = ordersData.filter(o => String(o.userId) === String(currentUserId));
-        setOrders(myOrders.reverse()); // <-- Reversed for consistency!
-        setRestaurants(restData); // <-- Save to state
+        if (ordersRes.ok && restRes.ok) {
+          const ordersData = await ordersRes.json();
+          const restData = await restRes.json();
+          
+          const myOrders = ordersData.filter(o => String(o.userId) === String(currentUserId));
+          setOrders(myOrders.reverse()); 
+          setRestaurants(restData); 
+        }
+      } catch (error) {
+        console.error("Failed to load profile data:", error);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error("Failed to load profile data:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    };
 
     fetchUserData();
   }, [currentUserId, navigate]);
 
   // --- Handlers ---
+  const handleReviewSubmit = async (e) => {
+    e.preventDefault();
+    if (!reviewRestId) return alert("Please select a restaurant to review.");
+
+    try {
+      const res = await fetch(`http://localhost:3000/api/restaurants/${reviewRestId}/rate`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'user-id': currentUserId 
+        },
+        body: JSON.stringify({ rating: reviewRating })
+      });
+
+      if (res.ok) {
+        alert("Thank you for your review!");
+        setReviewRestId(''); // Reset form
+        setReviewRating(5);  // Reset stars
+        // Optional: you could re-fetch restaurants here if you want
+      } else {
+        alert("Failed to submit review.");
+      }
+    } catch (error) {
+      console.error("Error submitting review:", error);
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('currentUserId');
     navigate('/login');
@@ -63,14 +103,15 @@ function Profile({ isDarkMode }) {
 
   // --- Render logic ---
   if (isLoading) return <div className="text-center mt-5">Loading profile...</div>;
-if (!user) return (
+  if (!user) return (
     <div className="text-center mt-5">
       <h4 className="text-danger mb-3">Error loading profile.</h4>
       <button className="btn btn-primary" onClick={handleLogout}>Return to Login</button>
     </div>
   );
+
   return (
-    <div className="container mt-5" style={{ maxWidth: '800px' }}>
+    <div className="container mt-5 mb-5" style={{ maxWidth: '800px' }}>
       <div className="row">
         
         {/* Left Column: Profile Card */}
@@ -93,17 +134,17 @@ if (!user) return (
               <h4 className="card-title fw-bold">{user.name}</h4>
               <p className="text-muted mb-4">@{user.username}</p>
               
-              <button className="btn btn-danger w-100 fw-bold" onClick={handleLogout}>
+              <button className="btn btn-danger w-100 fw-bold shadow-sm" onClick={handleLogout}>
                 Log Out
               </button>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Info & Stats */}
+        {/* Right Column: Info, Stats, & Reviews */}
         <div className="col-md-8">
           
-          {/* View Details */}
+          {/* 1. View Details */}
           <div className={`card shadow-sm mb-4 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
             <div className="card-body">
               <h5 className="card-title mb-4 border-bottom pb-2 fw-bold">Account Details</h5>
@@ -123,14 +164,14 @@ if (!user) return (
             </div>
           </div>
 
-          {/* Stats & Orders */}
-          <div className={`card shadow-sm ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
+          {/* 2. Stats & Orders */}
+          <div className={`card shadow-sm mb-4 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
             <div className="card-body">
               <h5 className="card-title mb-4 border-bottom pb-2 fw-bold">Order History</h5>
               
-              <div className={`d-flex justify-content-between mb-4 p-3 rounded ${isDarkMode ? 'bg-dark' : 'bg-light'}`}>
-                <div><span className="text-muted me-2">Total Orders:</span> <span className="fw-bold">{orders.length}</span></div>
-                <div><span className="text-muted me-2">Total Spent:</span> <span className="fw-bold text-primary">₪{totalSpent.toFixed(2)}</span></div>
+              <div className={`d-flex justify-content-between mb-4 p-3 rounded shadow-sm ${isDarkMode ? 'bg-dark border border-secondary' : 'bg-light'}`}>
+                <div><span className="text-muted me-2">Total Orders:</span> <span className="fw-bold fs-5">{orders.length}</span></div>
+                <div><span className="text-muted me-2">Total Spent:</span> <span className="fw-bold text-primary fs-5">₪{totalSpent.toFixed(2)}</span></div>
               </div>
 
               {orders.length === 0 ? (
@@ -141,14 +182,12 @@ if (!user) return (
               ) : (
                 <ul className="list-group list-group-flush">
                   {orders.map((order, idx) => {
-                    // --- THE LOOKUP TRANSLATOR ---
                     const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
                     const restaurantName = restaurant ? restaurant.name : `Order #${order.id}`;
 
                     return (
                       <li key={order.id || idx} className={`list-group-item d-flex justify-content-between align-items-center px-0 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
                         <div>
-                          {/* Replaced Order ID with Restaurant Name */}
                           <strong className="d-block">{restaurantName}</strong> 
                           <small className="text-muted">{order.items?.length || 0} items</small>
                         </div>
@@ -160,6 +199,58 @@ if (!user) return (
               )}
             </div>
           </div>
+
+          {/* 3. NEW: Leave a Review Card */}
+          {eligibleRestaurants.length > 0 && (
+            <div className={`card shadow-sm ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
+              <div className="card-body">
+                <h5 className="card-title mb-3 border-bottom pb-2 fw-bold text-primary">
+                  ⭐ Rate Your Experience
+                </h5>
+                <p className={`small mb-4 ${isDarkMode ? 'text-light' : 'text-muted'}`}>
+                  You can only review restaurants you have previously ordered from.
+                </p>
+                
+                <form onSubmit={handleReviewSubmit}>
+                  
+                  {/* Dropdown of only eligible restaurants */}
+                  <select 
+                    className={`form-select mb-4 shadow-sm ${isDarkMode ? 'bg-dark text-white border-secondary' : ''}`}
+                    value={reviewRestId} 
+                    onChange={e => setReviewRestId(e.target.value)} 
+                    required
+                  >
+                    <option value="" disabled>Select a restaurant...</option>
+                    {eligibleRestaurants.map(rest => (
+                      <option key={rest.id} value={rest.id}>{rest.name}</option>
+                    ))}
+                  </select>
+
+                  {/* 1-5 Star Rating Selector */}
+                  <div className="mb-4 d-flex align-items-center">
+                    <label className="form-label fw-bold me-3 mb-0">Rating:</label>
+                    <div className="btn-group shadow-sm" role="group">
+                      {[1, 2, 3, 4, 5].map((num) => (
+                        <button 
+                          type="button"
+                          key={num}
+                          onClick={() => setReviewRating(num)}
+                          className={`btn ${reviewRating === num ? 'btn-warning text-dark fw-bold' : (isDarkMode ? 'btn-outline-light' : 'btn-outline-secondary')}`}
+                        >
+                          {num} {reviewRating === num ? '★' : '☆'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button type="submit" className="btn btn-primary w-100 fw-bold shadow-sm rounded-pill py-2">
+                    Submit Review
+                  </button>
+                </form>
+
+              </div>
+            </div>
+          )}
 
         </div>
       </div>

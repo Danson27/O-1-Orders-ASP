@@ -102,6 +102,44 @@ const deleteRestaurant = (req, res) => {
     // Notice we use .send() instead of .json() because there is no JSON body attached to a 204.
     res.status(204).send(); 
 };
+const addReview = (req, res) => {
+    const restId = req.params.id;
+    const { rating } = req.body; 
+    const userId = req.headers['user-id'];
+
+    if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    // FIXED: Using the correctly capitalized 'Restaurant' import
+    const restaurant = Restaurant.getById(restId); 
+
+    if (!restaurant) {
+        return res.status(404).json({ error: "Restaurant not found" });
+    }
+
+    const numRating = Number(rating);
+
+    // --- The Math: New Average Calculation ---
+    const currentAvg = Number(restaurant.averageRating) || 0;
+    const currentReviews = Number(restaurant.reviews) || 0;
+
+    const currentTotalScore = currentAvg * currentReviews;
+    const newReviewsCount = currentReviews + 1;
+    const newAverage = (currentTotalScore + numRating) / newReviewsCount;
+
+    // FIXED: Uncommented the save line and updated to use 'Restaurant'
+    const updatedRestaurant = Restaurant.updateById(restId, { 
+        reviews: newReviewsCount, 
+        averageRating: Number(newAverage.toFixed(1)) 
+    });
+
+    if (!updatedRestaurant) {
+         return res.status(500).json({ error: "Failed to save review" });
+    }
+
+    res.status(200).json(updatedRestaurant);
+};
 
 // Export all these functions so the Router file (restaurantRoutes.js) 
 // can import them and attach them to specific URLs.
@@ -110,5 +148,6 @@ module.exports = {
     getRestaurantById,
     createRestaurant,
     updateRestaurant,
-    deleteRestaurant
+    deleteRestaurant,
+    addReview
 };
