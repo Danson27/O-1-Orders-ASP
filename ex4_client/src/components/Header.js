@@ -35,7 +35,7 @@ function Header({ toggleTheme, isDarkMode, openCart, cartItemCount }) {
         
         {/* Logo -> Links to Home */}
         <Link className="navbar-brand fw-bold text-primary fs-3" to="/">
-          WoltClone
+          O(1) Orders
         </Link>
 
         {/* Center Search Bar Placeholder */}
