@@ -10,4 +10,5 @@
    Open a second terminal, navigate to the client directory, and start the application:
    ```bash
    cd ex4_client
+   ```bash
    npm start
