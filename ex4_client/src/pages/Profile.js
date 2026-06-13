@@ -3,7 +3,18 @@ import { useNavigate } from 'react-router-dom';
 
 function Profile({ isDarkMode }) {
   const navigate = useNavigate();
-  const currentUserId = localStorage.getItem('currentUserId');
+// --- THE NEW JWT UNPACKER ---
+  const token = localStorage.getItem('token');
+  let currentUserId = null;
+
+  if (token) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      currentUserId = payload.userId;
+    } catch (e) {
+      console.error("Failed to decode token", e);
+    }
+  }
 
   // --- State Management ---
   const [user, setUser] = useState(null);
@@ -27,7 +38,8 @@ function Profile({ isDarkMode }) {
 
   // --- Fetch Initial Data ---
   useEffect(() => {
-    if (!currentUserId) {
+    // BOUNCER: Kick to login if no token or decode failed
+    if (!token || !currentUserId) {
       navigate('/login');
       return;
     }
@@ -35,12 +47,12 @@ function Profile({ isDarkMode }) {
     const fetchUserData = async () => {
       try {
         const userRes = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
-          headers: { 'user-id': currentUserId } 
+          headers: { 'Authorization': `Bearer ${token}` }
         });
         if (userRes.ok) setUser(await userRes.json());
 
         const ordersRes = await fetch('http://localhost:3000/api/orders', {
-          headers: { 'user-id': currentUserId } 
+          headers: { 'Authorization': `Bearer ${token}` }
         });
         const restRes = await fetch('http://localhost:3000/api/restaurants');
 
@@ -72,7 +84,7 @@ function Profile({ isDarkMode }) {
         method: 'PATCH',
         headers: { 
           'Content-Type': 'application/json',
-          'user-id': currentUserId 
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ rating: reviewRating })
       });
@@ -90,7 +102,7 @@ function Profile({ isDarkMode }) {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('currentUserId');
+    localStorage.removeItem('token');
     navigate('/login');
   };
 
@@ -110,7 +122,7 @@ function Profile({ isDarkMode }) {
         method: 'PATCH',
         headers: { 
           'Content-Type': 'application/json',
-          'user-id': currentUserId 
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(editForm)
       });
@@ -160,7 +172,17 @@ function Profile({ isDarkMode }) {
                 )}
               </div>
               
-              <h4 className="card-title fw-bold">{user.name}</h4>
+              <h4 className="card-title fw-bold d-flex align-items-center justify-content-center gap-2 mb-1">
+                {user.name}
+                {user.role === 'admin' && (
+                  <span className="badge bg-warning text-dark fs-6 rounded-pill shadow-sm" style={{ fontSize: '0.75rem' }}>
+                    👑 Admin
+                  </span>
+                )}
+              </h4>              
+              
+              
+              
               <p className="text-muted mb-4">@{user.username}</p>
               
               <button className="btn btn-danger w-100 fw-bold shadow-sm" onClick={handleLogout}>

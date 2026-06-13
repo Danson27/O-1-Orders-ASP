@@ -13,7 +13,8 @@ function Register() {
         name: '',
         phone:'',
         address:'',
-        profilePic: null
+        profilePic: null,
+        role: 'customer'
     });
 
     const [useDefaultPic, setUseDefaultPic] = useState(false);
@@ -114,6 +115,7 @@ function Register() {
             submitData.append('name', formData.name);
             submitData.append('phone', formData.phone);
             submitData.append('address', formData.address);
+            submitData.append('role', formData.role);
             
             // Append the actual file object ONLY if the default box is not checked
             if (!useDefaultPic && formData.profilePic) {
@@ -254,8 +256,25 @@ function Register() {
                     />
                     {errors.address && <span style={{ color: 'red', fontSize: '12px' }}>{errors.address}</span>}
                 </div>
-
-                {/* THE NEW CHECKBOX FOR DEFAULT PICTURE */}
+                {/* CHECKBOS FOR ADMIN ROLE */}
+                <div style={{display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: formData.role === 'admin' ? '#ffeeba' : '#f8f9fa', borderRadius: '4px', border: '1px solid #dee2e6' }}>
+                    <input
+                        type="checkbox"
+                        id="adminRoleCheck"
+                        checked={formData.role === 'admin'}
+                        onChange={(e) =>{
+                            setFormData(prev => ({
+                                ...prev,
+                                role: e.target.checked ? 'admin' : 'customer'
+                            }));
+                            }}
+                            style={{ width: '16px', height: '16px', cursor: 'pointer' }}
+                    />
+                    <label htmlFor="adminRoleCheck" style={{ cursor: 'pointer', margin: 0, fontWeight: 'bold', color: '#856404' }}>
+                        👑 Register as System Admin
+                    </label>
+                </div>
+                {/* THE CHECKBOX FOR DEFAULT PICTURE */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <input 
                         type="checkbox" 

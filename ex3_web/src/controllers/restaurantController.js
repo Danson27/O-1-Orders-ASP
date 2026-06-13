@@ -2,7 +2,8 @@
 // This acts as our "Database layer" (even though it's an array right now).
 // The Controller asks the Model for data, and the Model does the actual searching/saving.
 const Restaurant = require('../models/restaurantModels');
-
+// need accsess to user model to determine if user is admin
+const userModel = require('../models/userModels'); 
 // ==========================================
 // GET /api/restaurants
 // Purpose: Fetch and return the entire list of restaurants
@@ -48,6 +49,10 @@ const createRestaurant = (req, res) => {
     if (!userId || userId === 'null' || userId === 'undefined') {
         return res.status(401).json({ error: "Unauthorized: You must be logged in to create a restaurant." });
     }
+    const user = userModel.findUserById(userId);
+    if (!user || user.role !== 'admin') {
+        return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
+    }
 
 
     if (!req.body.name) {
@@ -78,6 +83,10 @@ const updateRestaurant = (req, res) => {
     if (!userId || userId === 'null' || userId === 'undefined') {
         return res.status(401).json({ error: "Unauthorized: You must be logged in to edit a restaurant." });
     }
+    const user = userModel.findUserById(userId);
+    if (!user || user.role !== 'admin') {
+        return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
+    }
     // Grab the ID from the URL so we know WHICH restaurant to update
     const id = req.params.id;
 
@@ -100,9 +109,15 @@ const updateRestaurant = (req, res) => {
 const deleteRestaurant = (req, res) => {
 
     // --- SECURITY CHECK ---
+    // must be logged in
     const userId = req.headers['user-id'];
     if (!userId || userId === 'null' || userId === 'undefined') {
         return res.status(401).json({ error: "Unauthorized: You must be logged in to delete." });
+    }
+    // must be admin
+    const user = userModel.findUserById(userId);
+    if (!user || user.role !== 'admin') {
+        return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
     }
     // -------------------------------
 

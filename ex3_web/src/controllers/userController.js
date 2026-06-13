@@ -2,7 +2,7 @@ const userModel = require('../models/userModels');
 const fs = require('fs'); // Required for renaming
 
 function createUser(req, res) {
-  const { username, password, name, phone, address } = req.body;
+  const { username, password, name, phone, address, role } = req.body;
   
   let profilePicPath = 'uploads/default-avatar.png';
 
@@ -29,8 +29,10 @@ function createUser(req, res) {
     return res.status(400).json({ error: 'Username already exists' });
   }
 
+  const userRole = (role === 'admin') ? 'admin' : 'customer';
+
   // Pass the final profilePicPath (with .png) to your model
-  const user = userModel.createUser(username, password, name, phone, address, profilePicPath);
+  const user = userModel.createUser(username, password, name, phone, address, profilePicPath, userRole);
 
   const userWithoutPassword = {
     id: user.id,
@@ -38,7 +40,8 @@ function createUser(req, res) {
     name: user.name,
     phone: user.phone,
     address: user.address,
-    profilePic: profilePicPath 
+    profilePic: profilePicPath,
+    role: user.role
   };
 
   res
@@ -61,7 +64,8 @@ function getUserById(req, res) {
     phone: user.phone,
     address: user.address,
     // Ensure the fallback is used if user.profilePic is missing
-    profilePic: user.profilePic || 'uploads/default-avatar.png'
+    profilePic: user.profilePic || 'uploads/default-avatar.png',
+    role: user.role || 'customer'
   });
   }
 
