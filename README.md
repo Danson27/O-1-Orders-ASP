@@ -8,7 +8,6 @@
    docker compose up --build
 3.  **Launch the Client (Terminal B):**:
    Open a second terminal, navigate to the client directory, and start the application:
-   ```bash
-   cd ex4_client
-   ```bash
-   npm start
+      ```bash
+      cd ex4_client
+      npm start
