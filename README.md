@@ -13,7 +13,7 @@
       npm start
 
       
-System Architecture Hand-off: O(1) Orders
+## System Architecture Hand-off: O(1) Orders
 1. The Current State of the Codebase (What Has Been Built)
 The application foundation is fully secured and state-managed. Before you build the new features, here is how the current engine operates:
 
