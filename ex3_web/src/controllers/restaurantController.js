@@ -41,6 +41,14 @@ const getRestaurantById = (req, res) => {
 // Purpose: Create a brand new restaurant
 // ==========================================
 const createRestaurant = (req, res) => {
+    const userId = req.headers['user-id'];
+    console.log("Evaluated userId:", userId, "| Type:", typeof userId);
+    // ------------------
+
+    if (!userId || userId === 'null' || userId === 'undefined') {
+        return res.status(401).json({ error: "Unauthorized: You must be logged in to create a restaurant." });
+    }
+
 
     if (!req.body.name) {
         const errorMessage = { error: "Name is required" };
@@ -65,6 +73,11 @@ const createRestaurant = (req, res) => {
 // Purpose: Update specific fields of an existing restaurant
 // ==========================================
 const updateRestaurant = (req, res) => {
+    const userId = req.headers['user-id'];
+    
+    if (!userId || userId === 'null' || userId === 'undefined') {
+        return res.status(401).json({ error: "Unauthorized: You must be logged in to edit a restaurant." });
+    }
     // Grab the ID from the URL so we know WHICH restaurant to update
     const id = req.params.id;
 
@@ -85,6 +98,14 @@ const updateRestaurant = (req, res) => {
 // Purpose: Remove a restaurant from the system completely
 // ==========================================
 const deleteRestaurant = (req, res) => {
+
+    // --- SECURITY CHECK ---
+    const userId = req.headers['user-id'];
+    if (!userId || userId === 'null' || userId === 'undefined') {
+        return res.status(401).json({ error: "Unauthorized: You must be logged in to delete." });
+    }
+    // -------------------------------
+
     // Grab the ID from the URL
     const id = req.params.id;
     
@@ -111,9 +132,9 @@ const addReview = (req, res) => {
         return res.status(401).json({ error: "Unauthorized" });
     }
 
-    // FIXED: Using the correctly capitalized 'Restaurant' import
     const restaurant = Restaurant.getById(restId); 
 
+  
     if (!restaurant) {
         return res.status(404).json({ error: "Restaurant not found" });
     }

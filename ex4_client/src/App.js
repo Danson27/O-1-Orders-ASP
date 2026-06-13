@@ -111,7 +111,7 @@ function App() {
         body: JSON.stringify({
           userId: currentUserId,
           restaurantId: cartItems.length > 0 ? cartItems[0].restaurantId : null,
-          items: cartItems.map(item => item.id),
+          items: cartItems,
           total: cartItems.reduce((acc, item) => acc + Number(item.price), 0)
         })
       });

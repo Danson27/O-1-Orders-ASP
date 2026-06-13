@@ -15,14 +15,15 @@ function Profile({ isDarkMode }) {
   const [reviewRestId, setReviewRestId] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
 
+  // --- Inline Edit States ---
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ name: '', phone: '', address: '' });
+
   // --- 1. Figure out which restaurants they can review ---
-  // We use a Set to remove duplicates (so if they ordered Japanika 3 times, it only shows up once)
   const orderedRestaurantIds = [...new Set(orders.map(o => String(o.restaurantId)))];
-  
-  // Map those IDs back to the full restaurant objects
   const eligibleRestaurants = orderedRestaurantIds
     .map(id => restaurants.find(r => String(r.id) === id))
-    .filter(Boolean); // removes any nulls/undefined
+    .filter(Boolean);
 
   // --- Fetch Initial Data ---
   useEffect(() => {
@@ -33,15 +34,11 @@ function Profile({ isDarkMode }) {
 
     const fetchUserData = async () => {
       try {
-        // 1. Fetch User Details
         const userRes = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
           headers: { 'user-id': currentUserId } 
         });
-        if (userRes.ok) {
-          setUser(await userRes.json());
-        }
+        if (userRes.ok) setUser(await userRes.json());
 
-        // 2. Fetch User Orders & Restaurants
         const ordersRes = await fetch('http://localhost:3000/api/orders', {
           headers: { 'user-id': currentUserId } 
         });
@@ -82,9 +79,8 @@ function Profile({ isDarkMode }) {
 
       if (res.ok) {
         alert("Thank you for your review!");
-        setReviewRestId(''); // Reset form
-        setReviewRating(5);  // Reset stars
-        // Optional: you could re-fetch restaurants here if you want
+        setReviewRestId('');
+        setReviewRating(5);  
       } else {
         alert("Failed to submit review.");
       }
@@ -96,6 +92,40 @@ function Profile({ isDarkMode }) {
   const handleLogout = () => {
     localStorage.removeItem('currentUserId');
     navigate('/login');
+  };
+
+  // --- Inline Edit Handlers ---
+  const handleEditClick = () => {
+    setEditForm({
+      name: user.name || '',
+      phone: user.phone || '',
+      address: user.address || ''
+    });
+    setIsEditing(true);
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      const res = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'user-id': currentUserId 
+        },
+        body: JSON.stringify(editForm)
+      });
+
+      if (res.ok) {
+        const updatedUser = await res.json();
+        setUser(updatedUser); // Instantly update the UI with new data!
+        setIsEditing(false);  // Flip back to text mode
+      } else {
+        alert("Failed to update profile.");
+      }
+    } catch (error) {
+      console.error("Error saving profile:", error);
+      alert("Network error.");
+    }
   };
 
   // --- Calculations ---
@@ -119,7 +149,6 @@ function Profile({ isDarkMode }) {
           <div className={`card shadow-sm ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
             <div className="card-body text-center">
               
-              {/* Profile Picture Display / Fallback */}
               <div 
                 className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm"
                 style={{ width: '120px', height: '120px', fontSize: '3.5rem', overflow: 'hidden', border: '3px solid #00c2e8' }}
@@ -144,23 +173,61 @@ function Profile({ isDarkMode }) {
         {/* Right Column: Info, Stats, & Reviews */}
         <div className="col-md-8">
           
-          {/* 1. View Details */}
+          {/* 1. UPDATED: View / Edit Details */}
           <div className={`card shadow-sm mb-4 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
             <div className="card-body">
-              <h5 className="card-title mb-4 border-bottom pb-2 fw-bold">Account Details</h5>
               
-              <div className="row mb-3">
+              <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
+                <h5 className="card-title mb-0 fw-bold">Account Details</h5>
+                {/* The Magical Toggle Buttons */}
+                {!isEditing ? (
+                  <button className="btn btn-sm btn-outline-primary" onClick={handleEditClick}>
+                    Edit Profile
+                  </button>
+                ) : (
+                  <div>
+                    <button className="btn btn-sm btn-success fw-bold me-2" onClick={handleSaveProfile}>Save</button>
+                    <button className="btn btn-sm btn-secondary" onClick={() => setIsEditing(false)}>Cancel</button>
+                  </div>
+                )}
+              </div>
+              
+              <div className="row mb-3 align-items-center">
                 <div className="col-sm-4 text-muted fw-semibold">Display Name</div>
-                <div className="col-sm-8 fw-medium">{user.name}</div>
+                <div className="col-sm-8 fw-medium">
+                  {isEditing ? (
+                    <input type="text" className={`form-control form-control-sm ${isDarkMode ? 'bg-dark text-white border-secondary' : ''}`}
+                      value={editForm.name} onChange={e => setEditForm({...editForm, name: e.target.value})} />
+                  ) : (
+                    user.name || 'Not provided'
+                  )}
+                </div>
               </div>
-              <div className="row mb-3">
+              
+              <div className="row mb-3 align-items-center">
                 <div className="col-sm-4 text-muted fw-semibold">Phone Number</div>
-                <div className="col-sm-8 fw-medium">{user.phone}</div>
+                <div className="col-sm-8 fw-medium">
+                  {isEditing ? (
+                    <input type="text" className={`form-control form-control-sm ${isDarkMode ? 'bg-dark text-white border-secondary' : ''}`}
+                      value={editForm.phone} onChange={e => setEditForm({...editForm, phone: e.target.value})} />
+                  ) : (
+                    user.phone || 'Not provided'
+                  )}
+                </div>
               </div>
-              <div className="row mb-3">
+              
+              <div className="row mb-3 align-items-center">
                 <div className="col-sm-4 text-muted fw-semibold">Delivery Address</div>
-                <div className="col-sm-8 fw-medium">{user.address}</div>
+                <div className="col-sm-8 fw-medium">
+                  {isEditing ? (
+                    <input type="text" className={`form-control form-control-sm ${isDarkMode ? 'bg-dark text-white border-secondary' : ''}`}
+                      value={editForm.address} onChange={e => setEditForm({...editForm, address: e.target.value})} />
+                  ) : (
+                    user.address || 'Not provided'
+                  )}
+                </div>
               </div>
+
             </div>
           </div>
 
@@ -200,7 +267,7 @@ function Profile({ isDarkMode }) {
             </div>
           </div>
 
-          {/* 3. NEW: Leave a Review Card */}
+          {/* 3. Leave a Review Card */}
           {eligibleRestaurants.length > 0 && (
             <div className={`card shadow-sm ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
               <div className="card-body">
@@ -212,8 +279,6 @@ function Profile({ isDarkMode }) {
                 </p>
                 
                 <form onSubmit={handleReviewSubmit}>
-                  
-                  {/* Dropdown of only eligible restaurants */}
                   <select 
                     className={`form-select mb-4 shadow-sm ${isDarkMode ? 'bg-dark text-white border-secondary' : ''}`}
                     value={reviewRestId} 
@@ -226,7 +291,6 @@ function Profile({ isDarkMode }) {
                     ))}
                   </select>
 
-                  {/* 1-5 Star Rating Selector */}
                   <div className="mb-4 d-flex align-items-center">
                     <label className="form-label fw-bold me-3 mb-0">Rating:</label>
                     <div className="btn-group shadow-sm" role="group">

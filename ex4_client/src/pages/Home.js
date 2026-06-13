@@ -37,6 +37,7 @@ function Home({ isDarkMode }) {
             <Link to={`/restaurant/${restaurant.id}`} className="text-decoration-none">
               <RestaurantCard 
                 name={restaurant.name}
+                address={restaurant.address}
                 averageRating={restaurant.averageRating}
                 reviews={restaurant.reviews}
                 isKosher={restaurant.isKosher}

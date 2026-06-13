@@ -63,9 +63,44 @@ function getUserById(req, res) {
     // Ensure the fallback is used if user.profilePic is missing
     profilePic: user.profilePic || 'uploads/default-avatar.png'
   });
-}
+  }
 
+  function updateUser(req,res) {
+    const userId = req.headers['user-id'];
+    const targetId = req.params.id;
+
+    if (!userId || String(userId) !== String(targetId)) {
+    return res.status(401).json({ error: "Unauthorized: You can only edit your own profile." });
+    }
+
+    const { name, phone, address } = req.body;
+
+    // build the updates object
+    const updates = {};
+    if (name !== undefined) updates.name = name;
+    if (phone !== undefined) updates.phone = phone;
+    if (address !== undefined) updates.address = address;
+    
+
+    const updatedUser = userModel.updateUser(targetId, updates);
+
+    if (!updatedUser) {
+    return res.status(404).json({ error: "User not found" });
+    }
+    const userWithoutPassword = {
+    id: updatedUser.id,
+    username: updatedUser.username,
+    name: updatedUser.name,
+    phone: updatedUser.phone,
+    address: updatedUser.address,
+    profilePic: updatedUser.profilePic || 'uploads/default-avatar.png'
+    };
+
+    res.status(200).json(userWithoutPassword);
+
+  }
 module.exports = {
   createUser,
-  getUserById
+  getUserById,
+  updateUser
 };

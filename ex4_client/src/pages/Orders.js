@@ -55,10 +55,17 @@ function Orders({ isDarkMode }) {
             const restaurantName = restaurant ? restaurant.name : 'Unknown Restaurant';
 
             // 2. Find the food names based on the item IDs
+            // 2. Find the food names based on the items array
             const itemNames = order.items && order.items.length > 0 
-              ? order.items.map(itemId => {
-                  const product = restaurant?.products?.find(p => String(p.id) === String(itemId));
-                  return product ? product.name : `Item #${itemId}`;
+              ? order.items.map(item => {
+                  // NEW ERA: If it's an object (Snapshot), it already has the name frozen in time!
+                  if (typeof item === 'object' && item.name) {
+                    return item.name;
+                  }
+                  
+                  // LEGACY ERA: If it's just an ID number, try to look it up in the live menu
+                  const product = restaurant?.products?.find(p => String(p.id) === String(item));
+                  return product ? product.name : `Item #${item}`;
                 }).join(', ')
               : 'Custom Order';
 
@@ -67,7 +74,7 @@ function Orders({ isDarkMode }) {
               <div className={`card shadow-sm border-0 ${isDarkMode ? 'bg-dark text-white border border-secondary' : 'bg-white text-dark border-0'}`}>
               <div className="card-body p-4">
                   
-                  {/* Header Row: Now displays Restaurant Name */}
+                  {/* Header Row:  displays Restaurant Name */}
                   <div className="d-flex justify-content-between align-items-center mb-2">
                     <h5 className="fw-bold mb-0">{restaurantName}</h5>
                     <span className={`badge ${order.status === 'delivered' ? 'bg-success' : 'bg-warning text-dark'} rounded-pill px-3 py-2`}>
@@ -83,10 +90,10 @@ function Orders({ isDarkMode }) {
                   </div>
                   
                   {/* Order ID */}
-                  <div className="mb-4 text-muted small">
+                  {/* <div className="mb-4 text-muted small">
                     <span className="fw-semibold me-2">Order ID:</span>
                     #{order.id}
-                  </div>
+                  </div> */}
                   
                   {/* Footer Row: Total Price */}
                   <div className={`d-flex justify-content-between align-items-center border-top pt-3 ${isDarkMode ? 'border-secondary' : ''}`}>
