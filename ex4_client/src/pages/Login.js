@@ -64,7 +64,8 @@ function Login() {
 
             if (response.ok) {
                 // SUCCESS: Store user metadata locally
-                localStorage.setItem('currentUserId', data.userId);
+                localStorage.setItem('token', data.token);
+                
                 
                 setIsSubmitting(false);
                 setLoginSuccess(true);
@@ -72,10 +73,6 @@ function Login() {
                     navigate('/'); 
                 }, 1000);
                 
-                // setFormData({
-                //     username: '',
-                //     password: ''
-                // });
             } else {
                 // FAILED: Display backend authorization errors
                 setIsSubmitting(false);

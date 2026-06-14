@@ -3,59 +3,141 @@ import { useNavigate } from 'react-router-dom';
 
 function Profile({ isDarkMode }) {
   const navigate = useNavigate();
-  const currentUserId = localStorage.getItem('currentUserId');
+// --- THE NEW JWT UNPACKER ---
+  const token = localStorage.getItem('token');
+  let currentUserId = null;
+
+  if (token) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      currentUserId = payload.userId;
+    } catch (e) {
+      console.error("Failed to decode token", e);
+    }
+  }
 
   // --- State Management ---
   const [user, setUser] = useState(null);
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [restaurants, setRestaurants] = useState([]);
+  
+  // --- Review States ---
+  const [reviewRestId, setReviewRestId] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+
+  // --- Inline Edit States ---
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ name: '', phone: '', address: '' });
+
+  // --- 1. Figure out which restaurants they can review ---
+  const orderedRestaurantIds = [...new Set(orders.map(o => String(o.restaurantId)))];
+  const eligibleRestaurants = orderedRestaurantIds
+    .map(id => restaurants.find(r => String(r.id) === id))
+    .filter(Boolean);
 
   // --- Fetch Initial Data ---
   useEffect(() => {
-    if (!currentUserId) {
+    // BOUNCER: Kick to login if no token or decode failed
+    if (!token || !currentUserId) {
       navigate('/login');
       return;
     }
 
     const fetchUserData = async () => {
-    try {
-      // 1. Fetch User Details
-      const userRes = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
-        headers: { 'user-id': currentUserId } 
-      });
-      if (userRes.ok) {
-        setUser(await userRes.json());
-      }
+      try {
+        const userRes = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (userRes.ok) setUser(await userRes.json());
 
-      // 2. Fetch User Orders & Restaurants
-      const ordersRes = await fetch('http://localhost:3000/api/orders', {
-        headers: { 'user-id': currentUserId } 
-      });
-      const restRes = await fetch('http://localhost:3000/api/restaurants'); // <-- New fetch
+        const ordersRes = await fetch('http://localhost:3000/api/orders', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const restRes = await fetch('http://localhost:3000/api/restaurants');
 
-      if (ordersRes.ok && restRes.ok) {
-        const ordersData = await ordersRes.json();
-        const restData = await restRes.json(); // <-- New parse
-        
-        const myOrders = ordersData.filter(o => String(o.userId) === String(currentUserId));
-        setOrders(myOrders.reverse()); // <-- Reversed for consistency!
-        setRestaurants(restData); // <-- Save to state
+        if (ordersRes.ok && restRes.ok) {
+          const ordersData = await ordersRes.json();
+          const restData = await restRes.json();
+          
+          const myOrders = ordersData.filter(o => String(o.userId) === String(currentUserId));
+          setOrders(myOrders.reverse()); 
+          setRestaurants(restData); 
+        }
+      } catch (error) {
+        console.error("Failed to load profile data:", error);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error("Failed to load profile data:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    };
 
     fetchUserData();
   }, [currentUserId, navigate]);
 
   // --- Handlers ---
+  const handleReviewSubmit = async (e) => {
+    e.preventDefault();
+    if (!reviewRestId) return alert("Please select a restaurant to review.");
+
+    try {
+      const res = await fetch(`http://localhost:3000/api/restaurants/${reviewRestId}/rate`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ rating: reviewRating })
+      });
+
+      if (res.ok) {
+        alert("Thank you for your review!");
+        setReviewRestId('');
+        setReviewRating(5);  
+      } else {
+        alert("Failed to submit review.");
+      }
+    } catch (error) {
+      console.error("Error submitting review:", error);
+    }
+  };
+
   const handleLogout = () => {
-    localStorage.removeItem('currentUserId');
+    localStorage.removeItem('token');
     navigate('/login');
+  };
+
+  // --- Inline Edit Handlers ---
+  const handleEditClick = () => {
+    setEditForm({
+      name: user.name || '',
+      phone: user.phone || '',
+      address: user.address || ''
+    });
+    setIsEditing(true);
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      const res = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(editForm)
+      });
+
+      if (res.ok) {
+        const updatedUser = await res.json();
+        setUser(updatedUser); // Instantly update the UI with new data!
+        setIsEditing(false);  // Flip back to text mode
+      } else {
+        alert("Failed to update profile.");
+      }
+    } catch (error) {
+      console.error("Error saving profile:", error);
+      alert("Network error.");
+    }
   };
 
   // --- Calculations ---
@@ -63,14 +145,15 @@ function Profile({ isDarkMode }) {
 
   // --- Render logic ---
   if (isLoading) return <div className="text-center mt-5">Loading profile...</div>;
-if (!user) return (
+  if (!user) return (
     <div className="text-center mt-5">
       <h4 className="text-danger mb-3">Error loading profile.</h4>
       <button className="btn btn-primary" onClick={handleLogout}>Return to Login</button>
     </div>
   );
+
   return (
-    <div className="container mt-5" style={{ maxWidth: '800px' }}>
+    <div className="container mt-5 mb-5" style={{ maxWidth: '800px' }}>
       <div className="row">
         
         {/* Left Column: Profile Card */}
@@ -78,7 +161,6 @@ if (!user) return (
           <div className={`card shadow-sm ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
             <div className="card-body text-center">
               
-              {/* Profile Picture Display / Fallback */}
               <div 
                 className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm"
                 style={{ width: '120px', height: '120px', fontSize: '3.5rem', overflow: 'hidden', border: '3px solid #00c2e8' }}
@@ -90,47 +172,95 @@ if (!user) return (
                 )}
               </div>
               
-              <h4 className="card-title fw-bold">{user.name}</h4>
+              <h4 className="card-title fw-bold d-flex align-items-center justify-content-center gap-2 mb-1">
+                {user.name}
+                {user.role === 'admin' && (
+                  <span className="badge bg-warning text-dark fs-6 rounded-pill shadow-sm" style={{ fontSize: '0.75rem' }}>
+                    👑 Admin
+                  </span>
+                )}
+              </h4>              
+              
+              
+              
               <p className="text-muted mb-4">@{user.username}</p>
               
-              <button className="btn btn-danger w-100 fw-bold" onClick={handleLogout}>
+              <button className="btn btn-danger w-100 fw-bold shadow-sm" onClick={handleLogout}>
                 Log Out
               </button>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Info & Stats */}
+        {/* Right Column: Info, Stats, & Reviews */}
         <div className="col-md-8">
           
-          {/* View Details */}
+          {/* 1. UPDATED: View / Edit Details */}
           <div className={`card shadow-sm mb-4 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
             <div className="card-body">
-              <h5 className="card-title mb-4 border-bottom pb-2 fw-bold">Account Details</h5>
               
-              <div className="row mb-3">
+              <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
+                <h5 className="card-title mb-0 fw-bold">Account Details</h5>
+                {/* The Magical Toggle Buttons */}
+                {!isEditing ? (
+                  <button className="btn btn-sm btn-outline-primary" onClick={handleEditClick}>
+                    Edit Profile
+                  </button>
+                ) : (
+                  <div>
+                    <button className="btn btn-sm btn-success fw-bold me-2" onClick={handleSaveProfile}>Save</button>
+                    <button className="btn btn-sm btn-secondary" onClick={() => setIsEditing(false)}>Cancel</button>
+                  </div>
+                )}
+              </div>
+              
+              <div className="row mb-3 align-items-center">
                 <div className="col-sm-4 text-muted fw-semibold">Display Name</div>
-                <div className="col-sm-8 fw-medium">{user.name}</div>
+                <div className="col-sm-8 fw-medium">
+                  {isEditing ? (
+                    <input type="text" className={`form-control form-control-sm ${isDarkMode ? 'bg-dark text-white border-secondary' : ''}`}
+                      value={editForm.name} onChange={e => setEditForm({...editForm, name: e.target.value})} />
+                  ) : (
+                    user.name || 'Not provided'
+                  )}
+                </div>
               </div>
-              <div className="row mb-3">
+              
+              <div className="row mb-3 align-items-center">
                 <div className="col-sm-4 text-muted fw-semibold">Phone Number</div>
-                <div className="col-sm-8 fw-medium">{user.phone}</div>
+                <div className="col-sm-8 fw-medium">
+                  {isEditing ? (
+                    <input type="text" className={`form-control form-control-sm ${isDarkMode ? 'bg-dark text-white border-secondary' : ''}`}
+                      value={editForm.phone} onChange={e => setEditForm({...editForm, phone: e.target.value})} />
+                  ) : (
+                    user.phone || 'Not provided'
+                  )}
+                </div>
               </div>
-              <div className="row mb-3">
+              
+              <div className="row mb-3 align-items-center">
                 <div className="col-sm-4 text-muted fw-semibold">Delivery Address</div>
-                <div className="col-sm-8 fw-medium">{user.address}</div>
+                <div className="col-sm-8 fw-medium">
+                  {isEditing ? (
+                    <input type="text" className={`form-control form-control-sm ${isDarkMode ? 'bg-dark text-white border-secondary' : ''}`}
+                      value={editForm.address} onChange={e => setEditForm({...editForm, address: e.target.value})} />
+                  ) : (
+                    user.address || 'Not provided'
+                  )}
+                </div>
               </div>
+
             </div>
           </div>
 
-          {/* Stats & Orders */}
-          <div className={`card shadow-sm ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
+          {/* 2. Stats & Orders */}
+          <div className={`card shadow-sm mb-4 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
             <div className="card-body">
               <h5 className="card-title mb-4 border-bottom pb-2 fw-bold">Order History</h5>
               
-              <div className={`d-flex justify-content-between mb-4 p-3 rounded ${isDarkMode ? 'bg-dark' : 'bg-light'}`}>
-                <div><span className="text-muted me-2">Total Orders:</span> <span className="fw-bold">{orders.length}</span></div>
-                <div><span className="text-muted me-2">Total Spent:</span> <span className="fw-bold text-primary">₪{totalSpent.toFixed(2)}</span></div>
+              <div className={`d-flex justify-content-between mb-4 p-3 rounded shadow-sm ${isDarkMode ? 'bg-dark border border-secondary' : 'bg-light'}`}>
+                <div><span className="text-muted me-2">Total Orders:</span> <span className="fw-bold fs-5">{orders.length}</span></div>
+                <div><span className="text-muted me-2">Total Spent:</span> <span className="fw-bold text-primary fs-5">₪{totalSpent.toFixed(2)}</span></div>
               </div>
 
               {orders.length === 0 ? (
@@ -141,14 +271,12 @@ if (!user) return (
               ) : (
                 <ul className="list-group list-group-flush">
                   {orders.map((order, idx) => {
-                    // --- THE LOOKUP TRANSLATOR ---
                     const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
                     const restaurantName = restaurant ? restaurant.name : `Order #${order.id}`;
 
                     return (
                       <li key={order.id || idx} className={`list-group-item d-flex justify-content-between align-items-center px-0 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
                         <div>
-                          {/* Replaced Order ID with Restaurant Name */}
                           <strong className="d-block">{restaurantName}</strong> 
                           <small className="text-muted">{order.items?.length || 0} items</small>
                         </div>
@@ -160,6 +288,55 @@ if (!user) return (
               )}
             </div>
           </div>
+
+          {/* 3. Leave a Review Card */}
+          {eligibleRestaurants.length > 0 && (
+            <div className={`card shadow-sm ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
+              <div className="card-body">
+                <h5 className="card-title mb-3 border-bottom pb-2 fw-bold text-primary">
+                  ⭐ Rate Your Experience
+                </h5>
+                <p className={`small mb-4 ${isDarkMode ? 'text-light' : 'text-muted'}`}>
+                  You can only review restaurants you have previously ordered from.
+                </p>
+                
+                <form onSubmit={handleReviewSubmit}>
+                  <select 
+                    className={`form-select mb-4 shadow-sm ${isDarkMode ? 'bg-dark text-white border-secondary' : ''}`}
+                    value={reviewRestId} 
+                    onChange={e => setReviewRestId(e.target.value)} 
+                    required
+                  >
+                    <option value="" disabled>Select a restaurant...</option>
+                    {eligibleRestaurants.map(rest => (
+                      <option key={rest.id} value={rest.id}>{rest.name}</option>
+                    ))}
+                  </select>
+
+                  <div className="mb-4 d-flex align-items-center">
+                    <label className="form-label fw-bold me-3 mb-0">Rating:</label>
+                    <div className="btn-group shadow-sm" role="group">
+                      {[1, 2, 3, 4, 5].map((num) => (
+                        <button 
+                          type="button"
+                          key={num}
+                          onClick={() => setReviewRating(num)}
+                          className={`btn ${reviewRating === num ? 'btn-warning text-dark fw-bold' : (isDarkMode ? 'btn-outline-light' : 'btn-outline-secondary')}`}
+                        >
+                          {num} {reviewRating === num ? '★' : '☆'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button type="submit" className="btn btn-primary w-100 fw-bold shadow-sm rounded-pill py-2">
+                    Submit Review
+                  </button>
+                </form>
+
+              </div>
+            </div>
+          )}
 
         </div>
       </div>

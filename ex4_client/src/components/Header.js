@@ -3,16 +3,33 @@ import { Link } from 'react-router-dom';
 
 function Header({ toggleTheme, isDarkMode, openCart, cartItemCount }) {
   const [profilePic, setProfilePic] = useState(null);
-  const currentUserId = localStorage.getItem('currentUserId');
+  
+  // Grab the token suitcase
+  const token = localStorage.getItem('token');
+  
+  let userRole = null;
+  let currentUserId = null;
 
+  // Unpack the suitcase if it exists!
+  if (token) {
+    try {
+      // JWTs have 3 parts separated by dots. The middle part (index 1) holds the data.
+      // 'atob' is a built-in browser function that decodes it!
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      userRole = payload.role;
+      currentUserId = payload.userId;
+    } catch (e) {
+      console.error("Failed to decode token", e);
+    }
+  }
   // Fetch the user's profile picture when the Header loads
   useEffect(() => {
-    if (currentUserId) {
+    if (currentUserId && token) {
       const fetchUser = async () => {
         try {
           const response = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
             // FIXED: Updated to 'user-id' to match your backend security!
-            headers: { 'user-id': currentUserId } 
+            'Authorization': `Bearer ${token}`
           });
           if (response.ok) {
             const data = await response.json();
@@ -27,7 +44,7 @@ function Header({ toggleTheme, isDarkMode, openCart, cartItemCount }) {
       };
       fetchUser();
     }
-  }, [currentUserId]);
+  }, [currentUserId, token]);
 
   return (
     <header className={`navbar navbar-expand-lg ${isDarkMode ? 'navbar-dark bg-dark border-bottom border-secondary' : 'navbar-light bg-white shadow-sm'} sticky-top`}>
@@ -35,7 +52,7 @@ function Header({ toggleTheme, isDarkMode, openCart, cartItemCount }) {
         
         {/* Logo -> Links to Home */}
         <Link className="navbar-brand fw-bold text-primary fs-3" to="/">
-          WoltClone
+          O(1) Orders
         </Link>
 
         {/* Center Search Bar Placeholder */}
@@ -59,10 +76,12 @@ function Header({ toggleTheme, isDarkMode, openCart, cartItemCount }) {
             {isDarkMode ? '🌙' : '☀️'}
           </button>
 
-          {/* ADMIN LINK ADDED HERE */}
-          <Link to="/admin" className="text-decoration-none fw-bold text-danger">
-            ⚙️ Admin
-          </Link>
+          {/* THE FRONTEND GUARD: Only render this if the user is an admin! */}
+          {userRole === 'admin' && (
+            <Link to="/admin" className="text-decoration-none fw-bold text-danger">
+              ⚙️ Admin
+            </Link>
+          )}
 
           {/* Orders Link */}
           <Link to="/orders" className={`text-decoration-none fw-semibold ${isDarkMode ? 'text-white' : 'text-dark'}`}>

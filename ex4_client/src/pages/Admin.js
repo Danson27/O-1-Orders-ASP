@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react';
 
 function Admin({ isDarkMode }) {
-  const currentUserId = localStorage.getItem('currentUserId');
+  const token = localStorage.getItem('token');
+  let currentUserId = null;
+  
+  if (token) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      currentUserId = payload.userId;
+    } catch (e) {
+      console.error("Failed to decode token", e);
+    }
+  }
   
   // --- Data States ---
   const [pendingOrders, setPendingOrders] = useState([]);
@@ -22,12 +32,26 @@ function Admin({ isDarkMode }) {
   const [productPrice, setProductPrice] = useState('');
   const [productDesc, setProductDesc] = useState('');
 
-  // --- Fetch Data on Load ---
+  // ---: Form 3 States (Edit Product) ---
+  const [editRestId, setEditRestId] = useState('');
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [editProductForm, setEditProductForm] = useState({ name: '', price: '', description: '' });
+
+
+// form 4 states (edit rest profile)
+const [editRestDetailsId, setEditRestDetailsId] = useState('');
+const [editRestDetailsForm, setEditRestDetailsForm] = useState({
+  name:'', address: '', averageRating: '', reviews: '', isKosher: false
+});
+
+
+ // --- Fetch Data on Load ---
   const fetchAdminData = async () => {
     try {
-      // Fetch both Orders and Restaurants simultaneously
       const [ordersRes, restRes] = await Promise.all([
-        fetch('http://localhost:3000/api/orders', { headers: { 'user-id': currentUserId || '1' } }),
+        fetch('http://localhost:3000/api/orders', { headers: { 
+          'Authorization': `Bearer ${token}`
+        } }),
         fetch('http://localhost:3000/api/restaurants')
       ]);
 
@@ -53,8 +77,6 @@ function Admin({ isDarkMode }) {
 
   const handleCreateRestaurant = async (e) => {
     e.preventDefault();
-    
-    // Convert strings to numbers for the backend
     const payload = {
       ...restForm,
       averageRating: Number(restForm.averageRating) || 0,
@@ -63,15 +85,17 @@ function Admin({ isDarkMode }) {
 
     const res = await fetch('http://localhost:3000/api/restaurants', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
+      },
       body: JSON.stringify(payload)
     });
 
     if (res.ok) {
       alert(`Restaurant "${restForm.name}" created!`);
-      // Reset form
       setRestForm({ name: '', address: '', averageRating: '', reviews: '', isKosher: false });
-      // Refresh restaurant list so the new one appears in the dropdown!
       fetchAdminData(); 
     }
   };
@@ -87,7 +111,8 @@ function Admin({ isDarkMode }) {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',
-        'user-id': currentUserId || '1' 
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
       },
       body: JSON.stringify({ name: productName, price: Number(productPrice), description: productDesc })
     });
@@ -95,7 +120,82 @@ function Admin({ isDarkMode }) {
     if (res.ok) {
       alert(`Product "${productName}" added!`);
       setProductName(''); setProductPrice(''); setProductDesc('');
-      // Keep targetRestId selected in case they want to add multiple items to the same place
+      fetchAdminData();
+    }
+  };
+
+  // --- Update Product Action ---
+  const handleUpdateProduct = async (e) => {
+    e.preventDefault();
+    if (!editRestId || !editingProductId) return;
+
+    const res = await fetch(`http://localhost:3000/api/restaurants/${editRestId}/products/${editingProductId}`, {
+      method: 'PATCH',
+      headers: { 
+        'Content-Type': 'application/json',
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        name: editProductForm.name,
+        price: Number(editProductForm.price),
+        description: editProductForm.description
+      })
+    });
+
+    if (res.ok) {
+      alert("Product updated successfully!");
+      setEditingProductId(null); // Close the inline edit form
+      fetchAdminData(); // Refresh the data to show new prices instantly
+    } else {
+      alert("Failed to update product.");
+    }
+  };
+
+  const handleSelectRestToEdit = (e) => {
+    const selectedId = e.target.value;
+    setEditRestDetailsId(selectedId);
+
+    // Find the exact restaurant in our state and pre-fill the form so we don't have to retype everything!
+    const targetRest = restaurants.find(r => String(r.id) === String(selectedId));
+    if (targetRest) {
+      setEditRestDetailsForm({
+        name: targetRest.name || '',
+        address: targetRest.address || '',
+        averageRating: targetRest.averageRating || '',
+        reviews: targetRest.reviews || '',
+        isKosher: targetRest.isKosher || false
+      });
+    }
+  };
+
+  // --- NEW: Submit Restaurant Updates ---
+  const handleUpdateRestaurant = async (e) => {
+    e.preventDefault();
+    if (!editRestDetailsId) return;
+
+    //  we are targeting the base restaurant ID endpoint, exactly how the backend expects it
+    const res = await fetch(`http://localhost:3000/api/restaurants/${editRestDetailsId}`, {
+      method: 'PATCH',
+      headers: { 
+        'Content-Type': 'application/json',
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        ...editRestDetailsForm,
+        averageRating: Number(editRestDetailsForm.averageRating) || 0,
+        reviews: Number(editRestDetailsForm.reviews) || 0
+      })
+    });
+
+    // the backend returns 204 No Content, so res.ok is perfectly sufficient
+    if (res.ok) {
+      alert("Restaurant details updated!");
+      fetchAdminData(); // Refresh the page to show the new data everywhere
+      setEditRestDetailsId(''); // Close the form
+    } else {
+      alert("Failed to update restaurant.");
     }
   };
 
@@ -104,12 +204,57 @@ function Admin({ isDarkMode }) {
       method: 'PATCH',
       headers: { 
         'Content-Type': 'application/json',
-        'user-id': currentUserId || '1'
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
       },
       body: JSON.stringify({ status: 'delivered' })
     });
     if (res.ok) {
       fetchAdminData(); 
+    }
+  };
+  // --- DELETE ACTIONS ---
+  const handleDeleteRestaurant = async (restId) => {
+    // Built-in browser confirmation popup!
+    const confirmDelete = window.confirm("🚨 Are you sure you want to delete this entire restaurant? This cannot be undone.");
+    if (!confirmDelete) return;
+
+    const res = await fetch(`http://localhost:3000/api/restaurants/${restId}`, {
+      method: 'DELETE',
+      headers: { 
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    if (res.ok) {
+      alert("Restaurant deleted successfully!");
+      fetchAdminData(); // Refresh the page data
+      
+      // If we just deleted the restaurant we were currently editing, clear the form!
+      if (editRestDetailsId === String(restId)) setEditRestDetailsId('');
+      if (editRestId === String(restId)) setEditRestId('');
+    } else {
+      alert("Failed to delete restaurant.");
+    }
+  };
+
+  const handleDeleteProduct = async (restId, productId) => {
+    const confirmDelete = window.confirm("Are you sure you want to delete this menu item?");
+    if (!confirmDelete) return;
+
+    const res = await fetch(`http://localhost:3000/api/restaurants/${restId}/products/${productId}`, {
+      method: 'DELETE',
+      headers: { 
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    if (res.ok) {
+      fetchAdminData(); // Refresh the menu list instantly
+    } else {
+      alert("Failed to delete product.");
     }
   };
 
@@ -122,7 +267,7 @@ function Admin({ isDarkMode }) {
       <h2 className="fw-bold mb-4 text-danger">⚙️ Secret Admin Dashboard</h2>
       
       <div className="row">
-        {/* Left Column: Data Entry */}
+        {/* Left Column: Data Entry & Management */}
         <div className="col-md-6 mb-4">
           
           {/* 1. CREATE RESTAURANT */}
@@ -157,14 +302,67 @@ function Admin({ isDarkMode }) {
               </form>
             </div>
           </div>
+          {/* 1b. EDIT RESTAURANT DETAILS */}
+          <div className={`card shadow-sm mb-4 ${themeClass}`}>
+            <div className="card-body">
+              <h5 className="fw-bold border-bottom pb-2">Edit Restaurant Profile</h5>
+              
+              {/* Dropdown to select which restaurant to edit */}
+              <select className={`form-select mb-3 mt-3 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`} 
+                value={editRestDetailsId} onChange={handleSelectRestToEdit}>
+                <option value="" disabled>Select a Restaurant to Edit...</option>
+                {restaurants.map(rest => (
+                  <option key={rest.id} value={rest.id}>{rest.name}</option>
+                ))}
+              </select>
+
+              {/* The Edit Form (Only visible if a restaurant is selected from the dropdown) */}
+              {editRestDetailsId && (
+                <form onSubmit={handleUpdateRestaurant} className="p-3 border rounded bg-light text-dark shadow-sm">
+                  <label className="fw-bold small text-muted mb-1">Restaurant Name</label>
+                  <input type="text" className="form-control mb-2" 
+                    value={editRestDetailsForm.name} onChange={e => setEditRestDetailsForm({...editRestDetailsForm, name: e.target.value})} required />
+                  
+                  <label className="fw-bold small text-muted mb-1">Address</label>
+                  <input type="text" className="form-control mb-2" 
+                    value={editRestDetailsForm.address} onChange={e => setEditRestDetailsForm({...editRestDetailsForm, address: e.target.value})} />
+                  
+                  <div className="row">
+                    <div className="col-6">
+                      <label className="fw-bold small text-muted mb-1">Rating</label>
+                      <input type="number" step="0.1" max="5" className="form-control mb-2" 
+                        value={editRestDetailsForm.averageRating} onChange={e => setEditRestDetailsForm({...editRestDetailsForm, averageRating: e.target.value})} />
+                    </div>
+                    <div className="col-6">
+                      <label className="fw-bold small text-muted mb-1">Reviews</label>
+                      <input type="number" className="form-control mb-2" 
+                        value={editRestDetailsForm.reviews} onChange={e => setEditRestDetailsForm({...editRestDetailsForm, reviews: e.target.value})} />
+                    </div>
+                  </div>
+
+                  <div className="form-check mb-3 mt-1">
+                    <input className="form-check-input" type="checkbox" id="editKosherCheck" 
+                      checked={editRestDetailsForm.isKosher} onChange={e => setEditRestDetailsForm({...editRestDetailsForm, isKosher: e.target.checked})} />
+                    <label className="form-check-label" htmlFor="editKosherCheck">Is Kosher?</label>
+                  </div>
+
+                  <div className="d-flex gap-2">
+                    <button type="submit" className="btn btn-primary w-50 fw-bold">Save Changes</button>
+                    <button type="button" className="btn btn-secondary w-50" onClick={() => setEditRestDetailsId('')}>Cancel</button>
+                  </div>
+                  <button type="button" className="btn btn-danger w-100 mt-3 py-2 fw-bold shadow-sm" onClick={() => handleDeleteRestaurant(editRestDetailsId)}>
+                    🚨 Delete Restaurant
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
 
           {/* 2. ADD MENU ITEM */}
-          <div className={`card shadow-sm ${themeClass}`}>
+          <div className={`card shadow-sm mb-4 ${themeClass}`}>
             <div className="card-body">
               <h5 className="fw-bold border-bottom pb-2">2. Add Menu Item</h5>
               <form onSubmit={handleCreateProduct} className="mt-3">
-                
-                {/* --- THE NEW DROPDOWN --- */}
                 <select className={`form-select mb-2 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`} 
                   value={targetRestId} onChange={e => setTargetRestId(e.target.value)} required>
                   <option value="" disabled>Select a Restaurant...</option>
@@ -184,24 +382,88 @@ function Admin({ isDarkMode }) {
               </form>
             </div>
           </div>
+
+          {/* MANAGE EXISTING MENU */}
+          <div className={`card shadow-sm ${themeClass}`}>
+            <div className="card-body">
+              <h5 className="fw-bold border-bottom pb-2">3. Manage Existing Menu</h5>
+              
+              <select className={`form-select mb-3 mt-3 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`} 
+                value={editRestId} onChange={e => { setEditRestId(e.target.value); setEditingProductId(null); }}>
+                <option value="" disabled>Select a Restaurant to Edit...</option>
+                {restaurants.map(rest => (
+                  <option key={rest.id} value={rest.id}>{rest.name}</option>
+                ))}
+              </select>
+
+              {editRestId && (
+                <ul className="list-group list-group-flush">
+                  {/* Note: Change .menu to .products if your backend uses a different array name! */}
+                  {restaurants.find(r => String(r.id) === String(editRestId))?.products?.map(product => (
+                    <li key={product.id} className={`list-group-item px-0 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
+                      
+                      {editingProductId === product.id ? (
+                        <form onSubmit={handleUpdateProduct} className="p-2 border rounded bg-light text-dark shadow-sm">
+                          <input type="text" className="form-control mb-2" value={editProductForm.name} 
+                            onChange={e => setEditProductForm({...editProductForm, name: e.target.value})} required />
+                          <input type="number" className="form-control mb-2" value={editProductForm.price} 
+                            onChange={e => setEditProductForm({...editProductForm, price: e.target.value})} required />
+                          <input type="text" className="form-control mb-2" value={editProductForm.description} 
+                            onChange={e => setEditProductForm({...editProductForm, description: e.target.value})} required />
+                          
+                          <div className="d-flex gap-2">
+                            <button type="submit" className="btn btn-sm btn-success w-50 fw-bold">Save</button>
+                            <button type="button" className="btn btn-sm btn-secondary w-50" onClick={() => setEditingProductId(null)}>Cancel</button>
+                          </div>
+                        </form>
+                      ) : (
+                        <div className="d-flex justify-content-between align-items-center">
+                          <div>
+                            <strong>{product.name}</strong> - <span className="text-success fw-bold">₪{product.price}</span><br/>
+                            <small className="text-muted">{product.description}</small>
+                          </div>
+                          <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteProduct(editRestId, product.id)}>✖</button>
+
+                          <button 
+                            className="btn btn-sm btn-outline-primary"
+                            onClick={() => {
+                              setEditingProductId(product.id);
+                              setEditProductForm({ name: product.name, price: product.price, description: product.description });
+                            }}
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                  {/* Fallback if restaurant has no items yet */}
+                  {(!restaurants.find(r => String(r.id) === String(editRestId))?.products || restaurants.find(r => String(r.id) === String(editRestId)).products.length === 0) && (
+                    <div className="text-muted text-center py-2">No items in this menu yet.</div>
+                  )}
+                </ul>
+              )}
+            </div>
+          </div>
+
         </div>
 
         {/* Right Column: Live Order Management */}
         <div className="col-md-6">
-          <div className={`card shadow-sm ${themeClass}`}>
+          <div className={`card shadow-sm ${themeClass} sticky-top`} style={{ top: '20px' }}>
             <div className="card-body">
-              <h5 className="fw-bold border-bottom pb-2">3. Live Kitchen Queue</h5>
+              <h5 className="fw-bold border-bottom pb-2">4. Live Kitchen Queue</h5>
               {pendingOrders.length === 0 ? (
-                <p className="text-muted mt-3">No pending orders right now. Go grab a coffee! ☕</p>
+                <p className="text-muted mt-3 text-center">No pending orders right now. Go grab a coffee! ☕</p>
               ) : (
                 <ul className="list-group mt-3">
                   {pendingOrders.map(order => (
                     <li key={order.id} className={`list-group-item d-flex justify-content-between align-items-center ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
                       <div>
                         <strong>Order #{order.id}</strong> (User: {order.userId})<br/>
-                        <small>Total: ₪{Number(order.total).toFixed(2)}</small>
+                        <small className="fw-bold text-success">Total: ₪{Number(order.total).toFixed(2)}</small>
                       </div>
-                      <button onClick={() => handleMarkDelivered(order.id)} className="btn btn-sm btn-warning fw-bold text-dark">
+                      <button onClick={() => handleMarkDelivered(order.id)} className="btn btn-sm btn-warning fw-bold text-dark shadow-sm">
                         Mark Delivered ✓
                       </button>
                     </li>

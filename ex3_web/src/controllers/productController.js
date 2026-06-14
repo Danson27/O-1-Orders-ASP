@@ -37,13 +37,18 @@ function createProduct(req, res) {
       error: 'user-id header is required'
     });
   }
-    const userExists = userModel.findUserById(userId);
+  const userExists = userModel.findUserById(userId);
   if (!userExists) {
     // If user is undefined/null, stop the request right here.
     return res.status(404).json({
       error: 'User not found'
     });
   }
+  // must be admin
+  if (userExists.role !== 'admin') {
+      return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
+  }
+  
   const restaurantId = req.params.id;
   const { name, description, price } = req.body;
 
@@ -142,6 +147,10 @@ function updateProduct(req, res) {
       error: 'User not found'
     });
   }
+  // must be admin
+  if (userExists.role !== 'admin') {
+      return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
+  }
   const result = productModel.updateProduct(
     restaurantId,
     productId,
@@ -179,6 +188,10 @@ function deleteProduct(req, res) {
     return res.status(404).json({
       error: 'User not found'
     });
+  }
+  // must be admin
+  if (userExists.role !== 'admin') {
+      return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
   }
   const result = productModel.deleteProduct(restaurantId, productId);
 

@@ -2,7 +2,8 @@
 // This acts as our "Database layer" (even though it's an array right now).
 // The Controller asks the Model for data, and the Model does the actual searching/saving.
 const Restaurant = require('../models/restaurantModels');
-
+// need accsess to user model to determine if user is admin
+const userModel = require('../models/userModels'); 
 // ==========================================
 // GET /api/restaurants
 // Purpose: Fetch and return the entire list of restaurants
@@ -41,6 +42,18 @@ const getRestaurantById = (req, res) => {
 // Purpose: Create a brand new restaurant
 // ==========================================
 const createRestaurant = (req, res) => {
+    const userId = req.headers['user-id'];
+    console.log("Evaluated userId:", userId, "| Type:", typeof userId);
+    // ------------------
+
+    if (!userId || userId === 'null' || userId === 'undefined') {
+        return res.status(401).json({ error: "Unauthorized: You must be logged in to create a restaurant." });
+    }
+    const user = userModel.findUserById(userId);
+    if (!user || user.role !== 'admin') {
+        return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
+    }
+
 
     if (!req.body.name) {
         const errorMessage = { error: "Name is required" };
@@ -65,6 +78,15 @@ const createRestaurant = (req, res) => {
 // Purpose: Update specific fields of an existing restaurant
 // ==========================================
 const updateRestaurant = (req, res) => {
+    const userId = req.headers['user-id'];
+    
+    if (!userId || userId === 'null' || userId === 'undefined') {
+        return res.status(401).json({ error: "Unauthorized: You must be logged in to edit a restaurant." });
+    }
+    const user = userModel.findUserById(userId);
+    if (!user || user.role !== 'admin') {
+        return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
+    }
     // Grab the ID from the URL so we know WHICH restaurant to update
     const id = req.params.id;
 
@@ -85,6 +107,20 @@ const updateRestaurant = (req, res) => {
 // Purpose: Remove a restaurant from the system completely
 // ==========================================
 const deleteRestaurant = (req, res) => {
+
+    // --- SECURITY CHECK ---
+    // must be logged in
+    const userId = req.headers['user-id'];
+    if (!userId || userId === 'null' || userId === 'undefined') {
+        return res.status(401).json({ error: "Unauthorized: You must be logged in to delete." });
+    }
+    // must be admin
+    const user = userModel.findUserById(userId);
+    if (!user || user.role !== 'admin') {
+        return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
+    }
+    // -------------------------------
+
     // Grab the ID from the URL
     const id = req.params.id;
     
@@ -102,6 +138,44 @@ const deleteRestaurant = (req, res) => {
     // Notice we use .send() instead of .json() because there is no JSON body attached to a 204.
     res.status(204).send(); 
 };
+const addReview = (req, res) => {
+    const restId = req.params.id;
+    const { rating } = req.body; 
+    const userId = req.headers['user-id'];
+
+    if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const restaurant = Restaurant.getById(restId); 
+
+  
+    if (!restaurant) {
+        return res.status(404).json({ error: "Restaurant not found" });
+    }
+
+    const numRating = Number(rating);
+
+    // --- The Math: New Average Calculation ---
+    const currentAvg = Number(restaurant.averageRating) || 0;
+    const currentReviews = Number(restaurant.reviews) || 0;
+
+    const currentTotalScore = currentAvg * currentReviews;
+    const newReviewsCount = currentReviews + 1;
+    const newAverage = (currentTotalScore + numRating) / newReviewsCount;
+
+    // FIXED: Uncommented the save line and updated to use 'Restaurant'
+    const updatedRestaurant = Restaurant.updateById(restId, { 
+        reviews: newReviewsCount, 
+        averageRating: Number(newAverage.toFixed(1)) 
+    });
+
+    if (!updatedRestaurant) {
+         return res.status(500).json({ error: "Failed to save review" });
+    }
+
+    res.status(200).json(updatedRestaurant);
+};
 
 // Export all these functions so the Router file (restaurantRoutes.js) 
 // can import them and attach them to specific URLs.
@@ -110,5 +184,6 @@ module.exports = {
     getRestaurantById,
     createRestaurant,
     updateRestaurant,
-    deleteRestaurant
+    deleteRestaurant,
+    addReview
 };
