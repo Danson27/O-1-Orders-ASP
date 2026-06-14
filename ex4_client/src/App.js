@@ -41,7 +41,6 @@ function AppContent({
 }) {
   const location = useLocation();
   
-  // 2. The Smart Header Logic (Requirements #3 & #4)
   // Evaluates to true if the URL is exactly /login or /register
   const hideHeader = location.pathname === '/login' || location.pathname === '/register';
 
