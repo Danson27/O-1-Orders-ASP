@@ -14,8 +14,18 @@ import Admin from './pages/Admin';
 // This acts as a security checkpoint for your routes
 
 function ProtectedRoute({ children }) {
-  const currentUserId = localStorage.getItem('currentUserId');
+  const token = localStorage.getItem('token');
+  let currentUserId = null;
   
+  if (token) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      currentUserId = payload.userId;
+    } catch (e) {
+      console.error("Failed to decode token", e);
+    }
+  }
+
   if (!currentUserId) {
     // If no user is found, redirect them immediately to /register
     return <Navigate to="/register" replace />;
@@ -94,7 +104,18 @@ function App() {
   };
 
   const handleCheckout = async () => {
-    const currentUserId = localStorage.getItem('currentUserId');
+    const token = localStorage.getItem('token');
+    let currentUserId = null;
+    
+    if (token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        currentUserId = payload.userId;
+      } catch (e) {
+        console.error("Failed to decode token", e);
+      }
+    }
+
     if (!currentUserId) {
       alert("Please log in to place an order.");
       return;
@@ -105,7 +126,8 @@ function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'user-id': currentUserId
+          'user-id': currentUserId,
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           userId: currentUserId,

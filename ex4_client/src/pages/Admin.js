@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react';
 
 function Admin({ isDarkMode }) {
-  const currentUserId = localStorage.getItem('currentUserId');
+  const token = localStorage.getItem('token');
+  let currentUserId = null;
+  
+  if (token) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      currentUserId = payload.userId;
+    } catch (e) {
+      console.error("Failed to decode token", e);
+    }
+  }
   
   // --- Data States ---
   const [pendingOrders, setPendingOrders] = useState([]);
@@ -39,7 +49,9 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
   const fetchAdminData = async () => {
     try {
       const [ordersRes, restRes] = await Promise.all([
-        fetch('http://localhost:3000/api/orders', { headers: { 'user-id': currentUserId } }),
+        fetch('http://localhost:3000/api/orders', { headers: { 
+          'Authorization': `Bearer ${token}`
+        } }),
         fetch('http://localhost:3000/api/restaurants')
       ]);
 
@@ -75,7 +87,8 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',
-        'user-id': currentUserId
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
       },
       body: JSON.stringify(payload)
     });
@@ -98,7 +111,8 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',
-        'user-id': currentUserId // <-- Removed || '1' vulnerability
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
       },
       body: JSON.stringify({ name: productName, price: Number(productPrice), description: productDesc })
     });
@@ -119,7 +133,8 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
       method: 'PATCH',
       headers: { 
         'Content-Type': 'application/json',
-        'user-id': currentUserId 
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
       },
       body: JSON.stringify({
         name: editProductForm.name,
@@ -164,7 +179,8 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
       method: 'PATCH',
       headers: { 
         'Content-Type': 'application/json',
-        'user-id': currentUserId 
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
       },
       body: JSON.stringify({
         ...editRestDetailsForm,
@@ -188,7 +204,8 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
       method: 'PATCH',
       headers: { 
         'Content-Type': 'application/json',
-        'user-id': currentUserId
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
       },
       body: JSON.stringify({ status: 'delivered' })
     });
@@ -204,7 +221,10 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
 
     const res = await fetch(`http://localhost:3000/api/restaurants/${restId}`, {
       method: 'DELETE',
-      headers: { 'user-id': currentUserId }
+      headers: { 
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
+      }
     });
 
     if (res.ok) {
@@ -225,7 +245,10 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
 
     const res = await fetch(`http://localhost:3000/api/restaurants/${restId}/products/${productId}`, {
       method: 'DELETE',
-      headers: { 'user-id': currentUserId }
+      headers: { 
+        'user-id': currentUserId,
+        'Authorization': `Bearer ${token}`
+      }
     });
 
     if (res.ok) {

@@ -7,11 +7,25 @@ function Orders({ isDarkMode }) {
 
   useEffect(() => {
     const fetchData = async () => {
-      const currentUserId = localStorage.getItem('currentUserId');
+      const token = localStorage.getItem('token');
+      let currentUserId = null;
+      
+      if (token) {
+        try {
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          currentUserId = payload.userId;
+        } catch (e) {
+          console.error("Failed to decode token", e);
+        }
+      }
+
       try {
         // 1. Fetch Orders
         const ordersRes = await fetch('http://localhost:3000/api/orders', {
-          headers: { 'user-id': currentUserId || '' }
+          headers: { 
+            'user-id': currentUserId || '',
+            'Authorization': `Bearer ${token}`
+          }
         });
         
         // 2. Fetch Restaurants (so we can translate IDs to Names)

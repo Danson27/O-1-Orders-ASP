@@ -75,7 +75,7 @@ function RestaurantMenu({ isDarkMode, addToCart }) {
                 description={product.description}
                 price={product.price}
                 isDarkMode={isDarkMode}
-                onAdd={() => addToCart(product)}
+                onAdd={() => addToCart({ ...product, restaurantId: id })}
               />
             </div>
           ))}
