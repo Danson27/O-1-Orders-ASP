@@ -27,8 +27,8 @@ function ProtectedRoute({ children }) {
   }
 
   if (!currentUserId) {
-    // If no user is found, redirect them immediately to /register
-    return <Navigate to="/register" replace />;
+    // If no user is found, redirect them immediately to /login
+    return <Navigate to="/login" replace />;
   }
   
   // If they are logged in, let them proceed to the requested component
@@ -47,7 +47,9 @@ function AppContent({
   openCart, 
   closeCart, 
   handleCheckout, 
-  addToCart 
+  addToCart,
+  searchQuery,
+  setSearchQuery
 }) {
   const location = useLocation();
   
@@ -64,11 +66,12 @@ function AppContent({
           isDarkMode={isDarkMode} 
           openCart={openCart} 
           cartItemCount={cartItems.length} 
+          setSearchQuery={setSearchQuery}
         />
       )}
       
       <Routes>
-        <Route path="/" element={<Home isDarkMode={isDarkMode} />} />
+        <Route path="/" element={<ProtectedRoute><Home isDarkMode={isDarkMode} searchQuery={searchQuery} setSearchQuery={setSearchQuery} /></ProtectedRoute>} />
         <Route path="/restaurant/:id" element={<RestaurantMenu isDarkMode={isDarkMode} addToCart={addToCart} />} />
         <Route path="/orders" element={<Orders isDarkMode={isDarkMode} />} />
         <Route path="/login" element={<Login />} />
@@ -94,6 +97,7 @@ function App() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [cartItems, setCartItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const toggleTheme = () => setIsDarkMode(!isDarkMode);
   const openCart = () => setIsCartOpen(true);
@@ -162,6 +166,8 @@ function App() {
         closeCart={closeCart}
         handleCheckout={handleCheckout}
         addToCart={addToCart}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
       />
     </BrowserRouter>
   );

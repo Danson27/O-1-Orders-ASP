@@ -318,24 +318,24 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
 
               {/* The Edit Form (Only visible if a restaurant is selected from the dropdown) */}
               {editRestDetailsId && (
-                <form onSubmit={handleUpdateRestaurant} className="p-3 border rounded bg-light text-dark shadow-sm">
-                  <label className="fw-bold small text-muted mb-1">Restaurant Name</label>
-                  <input type="text" className="form-control mb-2" 
+                <form onSubmit={handleUpdateRestaurant} className={`p-3 border rounded shadow-sm ${isDarkMode ? 'bg-dark border-secondary' : 'bg-light text-dark'}`}>
+                  <label className={`fw-bold small mb-1 ${isDarkMode ? 'text-light' : 'text-muted'}`}>Restaurant Name</label>
+                  <input type="text" className={inputClass} 
                     value={editRestDetailsForm.name} onChange={e => setEditRestDetailsForm({...editRestDetailsForm, name: e.target.value})} required />
                   
-                  <label className="fw-bold small text-muted mb-1">Address</label>
-                  <input type="text" className="form-control mb-2" 
+                  <label className={`fw-bold small mb-1 ${isDarkMode ? 'text-light' : 'text-muted'}`}>Address</label>
+                  <input type="text" className={inputClass} 
                     value={editRestDetailsForm.address} onChange={e => setEditRestDetailsForm({...editRestDetailsForm, address: e.target.value})} />
                   
                   <div className="row">
                     <div className="col-6">
-                      <label className="fw-bold small text-muted mb-1">Rating</label>
-                      <input type="number" step="0.1" max="5" className="form-control mb-2" 
+                      <label className={`fw-bold small mb-1 ${isDarkMode ? 'text-light' : 'text-muted'}`}>Rating</label>
+                      <input type="number" step="0.1" max="5" className={inputClass} 
                         value={editRestDetailsForm.averageRating} onChange={e => setEditRestDetailsForm({...editRestDetailsForm, averageRating: e.target.value})} />
                     </div>
                     <div className="col-6">
-                      <label className="fw-bold small text-muted mb-1">Reviews</label>
-                      <input type="number" className="form-control mb-2" 
+                      <label className={`fw-bold small mb-1 ${isDarkMode ? 'text-light' : 'text-muted'}`}>Reviews</label>
+                      <input type="number" className={inputClass} 
                         value={editRestDetailsForm.reviews} onChange={e => setEditRestDetailsForm({...editRestDetailsForm, reviews: e.target.value})} />
                     </div>
                   </div>
@@ -400,15 +400,15 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
                 <ul className="list-group list-group-flush">
                   {/* Note: Change .menu to .products if your backend uses a different array name! */}
                   {restaurants.find(r => String(r.id) === String(editRestId))?.products?.map(product => (
-                    <li key={product.id} className={`list-group-item px-0 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
+                    <li key={product.id} className={`list-group-item px-3 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
                       
                       {editingProductId === product.id ? (
-                        <form onSubmit={handleUpdateProduct} className="p-2 border rounded bg-light text-dark shadow-sm">
-                          <input type="text" className="form-control mb-2" value={editProductForm.name} 
+                        <form onSubmit={handleUpdateProduct} className={`p-2 border rounded shadow-sm ${isDarkMode ? 'bg-dark border-secondary' : 'bg-light text-dark'}`}>
+                          <input type="text" className={inputClass} value={editProductForm.name} 
                             onChange={e => setEditProductForm({...editProductForm, name: e.target.value})} required />
-                          <input type="number" className="form-control mb-2" value={editProductForm.price} 
+                          <input type="number" className={inputClass} value={editProductForm.price} 
                             onChange={e => setEditProductForm({...editProductForm, price: e.target.value})} required />
-                          <input type="text" className="form-control mb-2" value={editProductForm.description} 
+                          <input type="text" className={inputClass} value={editProductForm.description} 
                             onChange={e => setEditProductForm({...editProductForm, description: e.target.value})} required />
                           
                           <div className="d-flex gap-2">
@@ -419,20 +419,31 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
                       ) : (
                         <div className="d-flex justify-content-between align-items-center">
                           <div>
-                            <strong>{product.name}</strong> - <span className="text-success fw-bold">₪{product.price}</span><br/>
-                            <small className="text-muted">{product.description}</small>
+                            <strong>{product.name}</strong> - <span className="fw-bold" style={{ color: isDarkMode ? '#2ecc71' : '#198754' }}>₪{product.price}</span><br/>
+                            {/* 1. Fixed the disappearing description text */}
+                            <small className={isDarkMode ? 'text-light' : 'text-muted'}>{product.description}</small>
                           </div>
-                          <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteProduct(editRestId, product.id)}>✖</button>
+                          
+                          {/* Grouped the buttons so they stay neatly together on the right */}
+                          <div className="d-flex gap-2">
+                            {/* 2. Swapped to solid buttons in dark mode for maximum contrast */}
+                            <button 
+                              className={`btn btn-sm ${isDarkMode ? 'btn-danger' : 'btn-outline-danger'}`} 
+                              onClick={() => handleDeleteProduct(editRestId, product.id)}
+                            >
+                              ✖
+                            </button>
 
-                          <button 
-                            className="btn btn-sm btn-outline-primary"
-                            onClick={() => {
-                              setEditingProductId(product.id);
-                              setEditProductForm({ name: product.name, price: product.price, description: product.description });
-                            }}
-                          >
-                            Edit
-                          </button>
+                            <button 
+                              className={`btn btn-sm ${isDarkMode ? 'btn-primary' : 'btn-outline-primary'}`}
+                              onClick={() => {
+                                setEditingProductId(product.id);
+                                setEditProductForm({ name: product.name, price: product.price, description: product.description });
+                              }}
+                            >
+                              Edit
+                            </button>
+                          </div>
                         </div>
                       )}
                     </li>
@@ -454,7 +465,7 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
             <div className="card-body">
               <h5 className="fw-bold border-bottom pb-2">4. Live Kitchen Queue</h5>
               {pendingOrders.length === 0 ? (
-                <p className="text-muted mt-3 text-center">No pending orders right now. Go grab a coffee! ☕</p>
+                <p className={`mt-3 text-center ${isDarkMode ? 'text-light' : 'text-muted'}`}>No pending orders right now. Go grab a coffee! ☕</p>
               ) : (
                 <ul className="list-group mt-3">
                   {pendingOrders.map(order => (

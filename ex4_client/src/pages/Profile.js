@@ -84,6 +84,7 @@ function Profile({ isDarkMode }) {
         method: 'PATCH',
         headers: { 
           'Content-Type': 'application/json',
+          'user-id': currentUserId,
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ rating: reviewRating })
@@ -118,10 +119,11 @@ function Profile({ isDarkMode }) {
 
   const handleSaveProfile = async () => {
     try {
-      const res = await fetch(`http://localhost:3000/api/users/${currentUserId}`, {
+      const res = await fetch(`http://localhost:3000/api/users/${user.id}`, {
         method: 'PATCH',
         headers: { 
           'Content-Type': 'application/json',
+          'user-id': String(user.id), // Forced string conversion to pass Dan's check
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(editForm)
@@ -129,10 +131,10 @@ function Profile({ isDarkMode }) {
 
       if (res.ok) {
         const updatedUser = await res.json();
-        setUser(updatedUser); // Instantly update the UI with new data!
-        setIsEditing(false);  // Flip back to text mode
+        setUser(updatedUser); 
+        setIsEditing(false);  
       } else {
-        alert("Failed to update profile.");
+        alert("Failed to update profile. Check the console for details.");
       }
     } catch (error) {
       console.error("Error saving profile:", error);
@@ -203,7 +205,8 @@ function Profile({ isDarkMode }) {
                 <h5 className="card-title mb-0 fw-bold">Account Details</h5>
                 {/* The Magical Toggle Buttons */}
                 {!isEditing ? (
-                  <button className="btn btn-sm btn-outline-primary" onClick={handleEditClick}>
+                  // Swaps to a solid bright blue button in dark mode!
+                  <button className={`btn btn-sm ${isDarkMode ? 'btn-primary text-white' : 'btn-outline-primary'}`} onClick={handleEditClick}>
                     Edit Profile
                   </button>
                 ) : (
@@ -259,8 +262,16 @@ function Profile({ isDarkMode }) {
               <h5 className="card-title mb-4 border-bottom pb-2 fw-bold">Order History</h5>
               
               <div className={`d-flex justify-content-between mb-4 p-3 rounded shadow-sm ${isDarkMode ? 'bg-dark border border-secondary' : 'bg-light'}`}>
-                <div><span className="text-muted me-2">Total Orders:</span> <span className="fw-bold fs-5">{orders.length}</span></div>
-                <div><span className="text-muted me-2">Total Spent:</span> <span className="fw-bold text-primary fs-5">₪{totalSpent.toFixed(2)}</span></div>
+                <div>
+                  {/* Swapped text-muted for dynamic color */}
+                  <span className={`me-2 ${isDarkMode ? 'text-light' : 'text-muted'}`}>Total Orders:</span> 
+                  <span className="fw-bold fs-5">{orders.length}</span>
+                </div>
+                <div>
+                  {/* Swapped text-muted for dynamic color */}
+                  <span className={`me-2 ${isDarkMode ? 'text-light' : 'text-muted'}`}>Total Spent:</span> 
+                  <span className="fw-bold text-primary fs-5">₪{totalSpent.toFixed(2)}</span>
+                </div>
               </div>
 
               {orders.length === 0 ? (

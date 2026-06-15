@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
-function Header({ toggleTheme, isDarkMode, openCart, cartItemCount }) {
+function Header({ toggleTheme, isDarkMode, openCart, cartItemCount, setSearchQuery }) {
   const [profilePic, setProfilePic] = useState(null);
+  const [localSearch, setLocalSearch] = useState('');
   
   // Grab the token suitcase
   const token = localStorage.getItem('token');
@@ -55,14 +56,22 @@ function Header({ toggleTheme, isDarkMode, openCart, cartItemCount }) {
           O(1) Orders
         </Link>
 
-        {/* Center Search Bar Placeholder */}
-        <div className="mx-auto" style={{ maxWidth: '400px', width: '100%' }}>
+        {/* Center Search Bar - NOW WRAPPED IN A FORM */}
+        <form 
+          className="mx-auto" 
+          style={{ maxWidth: '400px', width: '100%' }}
+          onSubmit={(e) => {
+            e.preventDefault(); // Prevents the page from refreshing when you hit Enter!
+            setSearchQuery(localSearch); // Sends the typed word up to App.js
+          }}
+        >
           <input 
             type="text" 
             className={`form-control ${isDarkMode ? 'bg-secondary text-white border-dark' : 'bg-light border-0'}`} 
             placeholder="Search for restaurants..." 
+            onChange={(e) => setLocalSearch(e.target.value)} // Only updates locally while typing
           />
-        </div>
+        </form>
 
         {/* Right Side Controls */}
         <div className="d-flex align-items-center gap-3">

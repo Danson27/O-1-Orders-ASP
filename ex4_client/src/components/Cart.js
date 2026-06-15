@@ -29,7 +29,8 @@ function Cart({ cartItems, isDarkMode, closeCart, handleCheckout }) {
           {/* Cart Items List */}
           <div className="flex-grow-1 overflow-auto">
             {cartItems.length === 0 ? (
-              <div className="text-center mt-5 text-muted">
+              // Swapped the hardcoded text-muted for a dynamic text color!
+              <div className={`text-center mt-5 ${isDarkMode ? 'text-light' : 'text-muted'}`}>
                 <h5>Empty cart</h5>
                 <p className="small">Add some items from the menu!</p>
               </div>

@@ -99,8 +99,8 @@ function Orders({ isDarkMode }) {
                   {/* Date & Food Items */}
                   <div className={`small mb-3 ${isDarkMode ? 'text-light' : 'text-muted'}`}>
                     <div>Placed on: {new Date(order.createdAt || Date.now()).toLocaleDateString()}</div>
-                    {/* fs-6 makes the food text slightly larger than the date, but smaller than the h5 header */}
-                    <div className="mt-1 fs-6 fw-medium text-body">{itemNames}</div> 
+                    {/* Swapped text-body for a dynamic class so it pops in both modes! */}
+                    <div className={`mt-1 fs-6 fw-medium ${isDarkMode ? 'text-white' : 'text-dark'}`}>{itemNames}</div> 
                   </div>
                   
                   {/* Order ID */}
