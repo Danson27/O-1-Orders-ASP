@@ -256,50 +256,6 @@ function Profile({ isDarkMode }) {
             </div>
           </div>
 
-          {/* 2. Stats & Orders */}
-          <div className={`card shadow-sm mb-4 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
-            <div className="card-body">
-              <h5 className="card-title mb-4 border-bottom pb-2 fw-bold">Order History</h5>
-              
-              <div className={`d-flex justify-content-between mb-4 p-3 rounded shadow-sm ${isDarkMode ? 'bg-dark border border-secondary' : 'bg-light'}`}>
-                <div>
-                  {/* Swapped text-muted for dynamic color */}
-                  <span className={`me-2 ${isDarkMode ? 'text-light' : 'text-muted'}`}>Total Orders:</span> 
-                  <span className="fw-bold fs-5">{orders.length}</span>
-                </div>
-                <div>
-                  {/* Swapped text-muted for dynamic color */}
-                  <span className={`me-2 ${isDarkMode ? 'text-light' : 'text-muted'}`}>Total Spent:</span> 
-                  <span className="fw-bold text-primary fs-5">₪{totalSpent.toFixed(2)}</span>
-                </div>
-              </div>
-
-              {orders.length === 0 ? (
-                <div className="text-center py-4">
-                  <span className="fs-1 d-block mb-2">🛍️</span>
-                  <p className="text-muted">You haven't placed any orders yet.</p>
-                </div>
-              ) : (
-                <ul className="list-group list-group-flush">
-                  {orders.map((order, idx) => {
-                    const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
-                    const restaurantName = restaurant ? restaurant.name : `Order #${order.id}`;
-
-                    return (
-                      <li key={order.id || idx} className={`list-group-item d-flex justify-content-between align-items-center px-0 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
-                        <div>
-                          <strong className="d-block">{restaurantName}</strong> 
-                          <small className="text-muted">{order.items?.length || 0} items</small>
-                        </div>
-                        <span className="badge bg-primary rounded-pill fs-6 px-3 py-2 shadow-sm">₪{Number(order.total).toFixed(2)}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          </div>
-
           {/* 3. Leave a Review Card */}
           {eligibleRestaurants.length > 0 && (
             <div className={`card shadow-sm ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
