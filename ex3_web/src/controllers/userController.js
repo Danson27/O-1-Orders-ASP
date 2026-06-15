@@ -50,6 +50,25 @@ function createUser(req, res) {
     .json(userWithoutPassword);
 }
 
+function getAllUsers(req, res) {
+  try {
+    const allUsers = userModel.getAllUsers();
+
+    // Security Check: Strip out the passwords!
+    const safeUsers = allUsers.map(user => ({
+      id: user.id,
+      username: user.username,
+      name: user.name,
+      role: user.role
+    }));
+
+    res.status(200).json(safeUsers);
+  } catch (error) {
+    console.error("Error fetching all users:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+}
+
 function getUserById(req, res) {
   const user = userModel.findUserById(req.params.id);
 
@@ -106,5 +125,6 @@ function getUserById(req, res) {
 module.exports = {
   createUser,
   getUserById,
-  updateUser
+  updateUser,
+  getAllUsers
 };

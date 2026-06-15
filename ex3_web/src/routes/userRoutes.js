@@ -14,4 +14,5 @@ router.post('/', upload.single('profilePic'), userController.createUser);
 router.get('/:id', userController.getUserById);
 // In userRoutes.js
 router.patch('/:id', userController.updateUser);
+router.get('/', userController.getAllUsers);
 module.exports = router;

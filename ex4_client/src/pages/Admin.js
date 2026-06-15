@@ -7,7 +7,10 @@ function Admin({ isDarkMode }) {
   if (token) {
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
-      currentUserId = payload.userId;
+      currentUserId = payload.userId || payload.id || payload._id;
+
+      console.log("Token cracked! User ID is:", currentUserId);
+      console.log("FULL TOKEN PAYLOAD:", payload);
     } catch (e) {
       console.error("Failed to decode token", e);
     }
@@ -16,6 +19,7 @@ function Admin({ isDarkMode }) {
   // --- Data States ---
   const [pendingOrders, setPendingOrders] = useState([]);
   const [restaurants, setRestaurants] = useState([]);
+  const [users, setUsers] = useState([]);
 
   // --- Form 1 States (Expanded Restaurant) ---
   const [restForm, setRestForm] = useState({
@@ -45,24 +49,48 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
 });
 
 
+
+
  // --- Fetch Data on Load ---
-  const fetchAdminData = async () => {
+ const fetchAdminData = async () => {
+    
+    // 1. The Bulletproof Headers
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    };
+
+    // 2. Force the user-id to be a strict string so fetch doesn't drop it!
+    if (currentUserId) {
+      authHeaders['user-id'] = String(currentUserId); 
+    }
+
+    // 🕵️‍♂️ TRAP 2: Verify the headers before they leave the browser
+    console.log("SENDING THESE HEADERS TO BACKEND:", authHeaders);
+
     try {
-      const [ordersRes, restRes] = await Promise.all([
-        fetch('http://localhost:3000/api/orders', { headers: { 
-          'Authorization': `Bearer ${token}`
-        } }),
-        fetch('http://localhost:3000/api/restaurants')
+      const [ordersRes, restRes, usersRes] = await Promise.all([
+        fetch('http://localhost:3000/api/orders', { headers: authHeaders }),
+        fetch('http://localhost:3000/api/restaurants', { headers: authHeaders }),
+        fetch('http://localhost:3000/api/users', { headers: authHeaders }) 
       ]);
 
       if (ordersRes.ok) {
         const ordersData = await ordersRes.json();
-        setPendingOrders(ordersData.filter(o => o.status !== 'delivered'));
+        const filteredOrders = ordersData.filter(o => o.status !== 'delivered');      
+        setPendingOrders(filteredOrders);
+      } else {
+        console.error("Orders request rejected. Status:", ordersRes.status);
       }
 
       if (restRes.ok) {
         const restData = await restRes.json();
         setRestaurants(restData);
+      }
+
+      if (usersRes.ok) {
+        const userData = await usersRes.json();
+        setUsers(userData);
       }
     } catch (err) {
       console.error(err);
@@ -459,26 +487,53 @@ const [editRestDetailsForm, setEditRestDetailsForm] = useState({
 
         </div>
 
-        {/* Right Column: Live Order Management */}
+       {/* Right Column: Live Order Management */}
         <div className="col-md-6">
-          <div className={`card shadow-sm ${themeClass} sticky-top`} style={{ top: '20px' }}>
+          <div className={`card shadow-sm ${themeClass} sticky-top`} style={{ top: '100px', zIndex: 1 }}>
             <div className="card-body">
               <h5 className="fw-bold border-bottom pb-2">4. Live Kitchen Queue</h5>
               {pendingOrders.length === 0 ? (
-                <p className={`mt-3 text-center ${isDarkMode ? 'text-light' : 'text-muted'}`}>No pending orders right now. Go grab a coffee! ☕</p>
+                <p className="text-muted mt-3 text-center">No pending orders right now. Go grab a coffee! ☕</p>
               ) : (
                 <ul className="list-group mt-3">
-                  {pendingOrders.map(order => (
-                    <li key={order.id} className={`list-group-item d-flex justify-content-between align-items-center ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
-                      <div>
-                        <strong>Order #{order.id}</strong> (User: {order.userId})<br/>
-                        <small className="fw-bold text-success">Total: ₪{Number(order.total).toFixed(2)}</small>
-                      </div>
-                      <button onClick={() => handleMarkDelivered(order.id)} className="btn btn-sm btn-warning fw-bold text-dark shadow-sm">
-                        Mark Delivered ✓
-                      </button>
-                    </li>
-                  ))}
+                  {pendingOrders.map(order => {
+                    
+                    // --- THE TRANSLATORS ---
+                    // 1. Get Restaurant Name
+                    const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
+                    const restName = restaurant ? restaurant.name : "Unknown Restaurant";
+                    
+                    // 2. Get User Name
+                    const user = users.find(u => String(u.id) === String(order.userId));
+                    const userName = user && user.name ? user.name : `User #${order.userId}`;
+
+                    // 3. Get Food Items
+                    const itemNames = order.items && order.items.length > 0 
+                      ? order.items.map(item => {
+                          if (typeof item === 'object' && item.name) return item.name;
+                          const product = restaurant?.products?.find(p => String(p.id) === String(item));
+                          return product ? product.name : `Item #${item}`;
+                        }).join(', ')
+                      : 'Custom Order';
+
+                    return (
+                      <li key={order.id} className={`list-group-item d-flex justify-content-between align-items-center ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
+                        <div>
+                          <h6 className="fw-bold mb-1">{restName}</h6>
+                          <div className="small mb-1">
+                            <span className="fw-semibold">For:</span> {userName}
+                          </div>
+                          <div className="small text-muted mb-2">
+                            <span className="fw-semibold">Items:</span> {itemNames}
+                          </div>
+                          <small className="fw-bold text-success">Total: ₪{Number(order.total).toFixed(2)}</small>
+                        </div>
+                        <button onClick={() => handleMarkDelivered(order.id)} className="btn btn-sm btn-warning fw-bold text-dark shadow-sm h-100">
+                          Mark Delivered ✓
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>

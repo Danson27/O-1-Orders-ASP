@@ -21,6 +21,9 @@ function createUser(username, password, name, phone, address, profilePic, role =
 function findUserById(id) {
   return db.users.find(user => user.id === id);
 }
+function getAllUsers() {
+  return db.users;
+}
 
 function findUserByUsername(username) {
   return db.users.find(user => user.username === username);
@@ -53,5 +56,6 @@ module.exports = {
   findUserById,
   findUserByUsername,
   findUserByUsernameAndPassword,
-  updateUser
+  updateUser,
+  getAllUsers
 };
