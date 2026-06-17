@@ -2,7 +2,17 @@ const db = require('../data/db');
 
 let nextUserId = 1;
 
-function createUser(username, password, name, phone, address, profilePic, role = 'customer') {
+function createUser(
+  username,
+  password,
+  name,
+  phone,
+  address,
+  latitude,
+  longitude,
+  profilePic,
+  role = 'customer'
+) {
   const user = {
     id: String(nextUserId++),
     username,
@@ -10,8 +20,10 @@ function createUser(username, password, name, phone, address, profilePic, role =
     name,
     phone,
     address,
+    latitude: latitude !== undefined ? Number(latitude) : null,
+    longitude: longitude !== undefined ? Number(longitude) : null,
     profilePic: profilePic,
-    role: role
+    role: role || 'customer'
   };
 
   db.users.push(user);
@@ -20,9 +32,6 @@ function createUser(username, password, name, phone, address, profilePic, role =
 
 function findUserById(id) {
   return db.users.find(user => user.id === id);
-}
-function getAllUsers() {
-  return db.users;
 }
 
 function findUserByUsername(username) {
@@ -34,20 +43,34 @@ function findUserByUsernameAndPassword(username, password) {
     user => user.username === username && user.password === password
   );
 }
+
 function updateUser(id, updates) {
-  // 1. Find the exact user reference in the database
   const user = findUserById(id);
-  
+
   if (!user) {
-    return null; // Return null if they don't exist
+    return null;
   }
 
-  // 2. Apply the updates (only if they were actually provided)
-  if (updates.name !== undefined) user.name = updates.name;
-  if (updates.phone !== undefined) user.phone = updates.phone;
-  if (updates.address !== undefined) user.address = updates.address;
+  if (updates.name !== undefined) {
+    user.name = updates.name;
+  }
 
-  // 3. Return the newly updated user object
+  if (updates.phone !== undefined) {
+    user.phone = updates.phone;
+  }
+
+  if (updates.address !== undefined) {
+    user.address = updates.address;
+  }
+
+  if (updates.latitude !== undefined) {
+    user.latitude = Number(updates.latitude);
+  }
+
+  if (updates.longitude !== undefined) {
+    user.longitude = Number(updates.longitude);
+  }
+
   return user;
 }
 
@@ -56,6 +79,5 @@ module.exports = {
   findUserById,
   findUserByUsername,
   findUserByUsernameAndPassword,
-  updateUser,
-  getAllUsers
+  updateUser
 };
