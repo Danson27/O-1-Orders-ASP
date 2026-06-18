@@ -3,7 +3,6 @@ const jwt = require('jsonwebtoken');
 
 const SECRET_KEY = "my_super_secret_assignment_key";
 
-
 function createToken(req, res) {
   const { username, password } = req.body;
 
@@ -21,19 +20,26 @@ function createToken(req, res) {
     });
   }
 
-
-  // create the "Payload" (The data you want to hide inside the token)
   const tokenPayload = {
     userId: existingUser.id,
     role: existingUser.role || 'customer'
   };
 
-  // sign the token! It scrambles the payload using your secret key.
-  // We also give it an expiration time of 2 hours for extra security.
   const signedToken = jwt.sign(tokenPayload, SECRET_KEY, { expiresIn: '2h' });
 
   return res.status(200).json({
-    token: signedToken
+    token: signedToken,
+    user: {
+      id: existingUser.id,
+      username: existingUser.username,
+      name: existingUser.name,
+      phone: existingUser.phone,
+      address: existingUser.address,
+      latitude: existingUser.latitude,
+      longitude: existingUser.longitude,
+      profilePic: existingUser.profilePic || 'uploads/default-avatar.png',
+      role: existingUser.role || 'customer'
+    }
   });
 }
 

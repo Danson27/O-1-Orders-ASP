@@ -28,7 +28,13 @@ function Profile({ isDarkMode }) {
 
   // --- Inline Edit States ---
   const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ name: '', phone: '', address: '' });
+  const [editForm, setEditForm] = useState({
+  name: '',
+  phone: '',
+  address: '',
+  latitude: '',
+  longitude: ''
+  });
 
   // --- 1. Figure out which restaurants they can review ---
   const orderedRestaurantIds = [...new Set(orders.map(o => String(o.restaurantId)))];
@@ -102,20 +108,31 @@ function Profile({ isDarkMode }) {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    navigate('/login');
-  };
+const handleLogout = () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('currentUserId');
+  localStorage.removeItem('userLatitude');
+  localStorage.removeItem('userLongitude');
+  localStorage.removeItem('userAddress');
+  localStorage.removeItem('userRole');
+  localStorage.removeItem('userName');
+  localStorage.removeItem('profilePic');
+
+  navigate('/login');
+};
 
   // --- Inline Edit Handlers ---
-  const handleEditClick = () => {
-    setEditForm({
-      name: user.name || '',
-      phone: user.phone || '',
-      address: user.address || ''
-    });
-    setIsEditing(true);
-  };
+const handleEditClick = () => {
+  setEditForm({
+    name: user.name || '',
+    phone: user.phone || '',
+    address: user.address || '',
+    latitude: user.latitude || '',
+    longitude: user.longitude || ''
+  });
+
+  setIsEditing(true);
+};
 
   const handleSaveProfile = async () => {
     try {
@@ -128,11 +145,17 @@ function Profile({ isDarkMode }) {
         },
         body: JSON.stringify(editForm)
       });
-
+      
       if (res.ok) {
         const updatedUser = await res.json();
-        setUser(updatedUser); 
-        setIsEditing(false);  
+
+        setUser(updatedUser);
+
+        localStorage.setItem('userLatitude', updatedUser.latitude);
+        localStorage.setItem('userLongitude', updatedUser.longitude);
+        localStorage.setItem('userAddress', updatedUser.address);
+
+        setIsEditing(false);
       } else {
         alert("Failed to update profile. Check the console for details.");
       }
