@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-
+import { useAdmin } from '../hooks/useAdmin';
 function Admin({ isDarkMode }) {
   const token = localStorage.getItem('token');
   let currentUserId = null;
