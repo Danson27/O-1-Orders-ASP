@@ -36,3 +36,12 @@
     transform: rotate(360deg);
   }
 }
+
+/* Custom Utility Classes */
+.clickable {
+  cursor: pointer;
+}
+
+.m-top-0 {
+  margin-top: 0 !important;
+}

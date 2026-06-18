@@ -22,7 +22,7 @@ export const useRestaurants = (searchQuery, filterKosher, sortBy) => {
           setLoading(false);
           return;
         }
-
+    
         const [userRes, restaurantsRes] = await Promise.all([
           fetch(`http://localhost:3000/api/users/${currentUserId}`, {
             headers: { 'Authorization': `Bearer ${token}`, 'user-id': currentUserId }

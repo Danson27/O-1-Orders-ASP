@@ -13,17 +13,15 @@ function FilterBar({ isDarkMode, filterKosher, setFilterKosher, sortBy, setSortB
         {/* Kosher Switch */}
         <div className="form-check form-switch d-flex align-items-center m-0">
           <input 
-            className="form-check-input me-2" 
+            className="form-check-input me-2 clickable m-top-0" 
             type="checkbox" 
             id="kosherSwitch" 
             checked={filterKosher} 
             onChange={(e) => setFilterKosher(e.target.checked)} 
-            style={{ cursor: 'pointer', marginTop: 0 }}
           />
           <label 
-            className="form-check-label fw-bold mb-0" 
+            className={`form-check-label fw-bold mb-0 clickable ${isDarkMode ? 'text-light' : 'text-dark'}`} 
             htmlFor="kosherSwitch" 
-            style={{ cursor: 'pointer', color: isDarkMode ? '#f8f9fa' : '#212529' }}
           >
             ✡️ Kosher Only
           </label>
@@ -31,7 +29,7 @@ function FilterBar({ isDarkMode, filterKosher, setFilterKosher, sortBy, setSortB
 
         {/* Sort Dropdown */}
         <select 
-          className={`form-select w-auto shadow-sm fw-bold ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}
+          className={`form-select w-auto shadow-sm fw-bold clickable ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}
           value={sortBy} 
           onChange={(e) => setSortBy(e.target.value)}
         >
