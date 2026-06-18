@@ -56,30 +56,31 @@ function Admin({ isDarkMode }) {
   });
 
   // Fetch Data on Load
-  const fetchAdminData = async () => {
-    try {
-      const [ordersRes, restRes] = await Promise.all([
-        fetch('http://localhost:3000/api/orders', {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        }),
-        fetch('http://localhost:3000/api/restaurants')
-      ]);
+const fetchAdminData = async () => {
+  try {
+    const [ordersRes, restRes] = await Promise.all([
+      fetch('http://localhost:3000/api/orders', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'user-id': currentUserId
+        }
+      }),
+      fetch('http://localhost:3000/api/restaurants')
+    ]);
 
-      if (ordersRes.ok) {
-        const ordersData = await ordersRes.json();
-        setPendingOrders(ordersData.filter(o => o.status !== 'delivered'));
-      }
-
-      if (restRes.ok) {
-        const restData = await restRes.json();
-        setRestaurants(restData);
-      }
-    } catch (err) {
-      console.error(err);
+    if (ordersRes.ok) {
+      const ordersData = await ordersRes.json();
+      setPendingOrders(ordersData.filter(o => o.status !== 'delivered'));
     }
-  };
+
+    if (restRes.ok) {
+      const restData = await restRes.json();
+      setRestaurants(restData);
+    }
+  } catch (err) {
+    console.error(err);
+  }
+};
 
   useEffect(() => {
     fetchAdminData();

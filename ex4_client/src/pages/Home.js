@@ -20,71 +20,115 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
+function getCurrentUserIdFromToken() {
+  const token = localStorage.getItem('token');
+
+  if (!token) {
+    return null;
+  }
+
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload.userId;
+  } catch (error) {
+    console.error("Failed to decode token:", error);
+    return null;
+  }
+}
+
 function Home({ isDarkMode, searchQuery }) {
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [locationMessage, setLocationMessage] = useState('');
 
   useEffect(() => {
-    const fetchRestaurants = async () => {
+    const fetchData = async () => {
       try {
-        const response = await fetch('http://localhost:3000/api/restaurants');
+        const token = localStorage.getItem('token');
+        const currentUserId = getCurrentUserIdFromToken();
 
-        if (response.ok) {
-          const data = await response.json();
+        if (!token || !currentUserId) {
+          setLocationMessage('No logged-in user found.');
+          setLoading(false);
+          return;
+        }
 
-          const userLatitude = Number(localStorage.getItem('userLatitude'));
-          const userLongitude = Number(localStorage.getItem('userLongitude'));
+        const [userRes, restaurantsRes] = await Promise.all([
+          fetch(`http://localhost:3000/api/users/${currentUserId}`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'user-id': currentUserId
+            }
+          }),
+          fetch('http://localhost:3000/api/restaurants')
+        ]);
+
+        if (!userRes.ok) {
+          throw new Error("Failed to fetch current user");
+        }
+
+        if (!restaurantsRes.ok) {
+          throw new Error("Failed to fetch restaurants");
+        }
+
+        const user = await userRes.json();
+        const restaurantsData = await restaurantsRes.json();
+
+        console.log("HOME CURRENT USER:", user);
+
+        const userLatitude = Number(user.latitude);
+        const userLongitude = Number(user.longitude);
+
+        if (
+          Number.isNaN(userLatitude) ||
+          Number.isNaN(userLongitude)
+        ) {
+          setLocationMessage('No valid delivery coordinates found for this user.');
+          setRestaurants(restaurantsData);
+          return;
+        }
+
+        const restaurantsWithDistance = restaurantsData.map((restaurant) => {
+          const restaurantLatitude = Number(restaurant.latitude);
+          const restaurantLongitude = Number(restaurant.longitude);
 
           if (
-            !Number.isNaN(userLatitude) &&
-            !Number.isNaN(userLongitude)
+            Number.isNaN(restaurantLatitude) ||
+            Number.isNaN(restaurantLongitude)
           ) {
-            const restaurantsWithDistance = data.map((restaurant) => {
-              const restaurantLatitude = Number(restaurant.latitude);
-              const restaurantLongitude = Number(restaurant.longitude);
-
-              if (
-                Number.isNaN(restaurantLatitude) ||
-                Number.isNaN(restaurantLongitude)
-              ) {
-                return {
-                  ...restaurant,
-                  distanceKm: null
-                };
-              }
-
-              return {
-                ...restaurant,
-                distanceKm: getDistanceKm(
-                  userLatitude,
-                  userLongitude,
-                  restaurantLatitude,
-                  restaurantLongitude
-                )
-              };
-            });
-
-            restaurantsWithDistance.sort((a, b) => {
-              if (a.distanceKm === null) return 1;
-              if (b.distanceKm === null) return -1;
-              return a.distanceKm - b.distanceKm;
-            });
-
-            setRestaurants(restaurantsWithDistance);
-          } else {
-            setLocationMessage('No delivery location found. Showing default restaurant order.');
-            setRestaurants(data);
+            return {
+              ...restaurant,
+              distanceKm: null
+            };
           }
-        }
+
+          return {
+            ...restaurant,
+            distanceKm: getDistanceKm(
+              userLatitude,
+              userLongitude,
+              restaurantLatitude,
+              restaurantLongitude
+            )
+          };
+        });
+
+        restaurantsWithDistance.sort((a, b) => {
+          if (a.distanceKm === null) return 1;
+          if (b.distanceKm === null) return -1;
+          return a.distanceKm - b.distanceKm;
+        });
+
+        setRestaurants(restaurantsWithDistance);
       } catch (error) {
-        console.error("Failed to fetch restaurants:", error);
+        console.error("Failed to load home data:", error);
+        setLocationMessage('Could not calculate distances. Showing default order.');
       } finally {
         setLoading(false);
       }
     };
 
-    fetchRestaurants();
+    fetchData();
   }, []);
 
   const filteredRestaurants = restaurants.filter(restaurant =>
@@ -92,7 +136,11 @@ function Home({ isDarkMode, searchQuery }) {
   );
 
   if (loading) {
-    return <div className="container mt-4"><h2>Loading restaurants...</h2></div>;
+    return (
+      <div className="container mt-4">
+        <h2>Loading restaurants...</h2>
+      </div>
+    );
   }
 
   return (
@@ -125,7 +173,7 @@ function Home({ isDarkMode, searchQuery }) {
         {filteredRestaurants.length === 0 && (
           <div className="col-12 mt-4 text-center">
             <h4 className={isDarkMode ? "text-light" : "text-muted"}>
-              No restaurants found matching "{searchQuery}"
+              No restaurants found matching "{searchQuery || ''}"
             </h4>
           </div>
         )}
