@@ -41,6 +41,10 @@ function Home({ isDarkMode, searchQuery }) {
   const [loading, setLoading] = useState(true);
   const [locationMessage, setLocationMessage] = useState('');
 
+  // --- NEW: Sorting & Filtering States ---
+  const [sortBy, setSortBy] = useState('distance'); 
+  const [filterKosher, setFilterKosher] = useState(false); 
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -74,8 +78,6 @@ function Home({ isDarkMode, searchQuery }) {
         const user = await userRes.json();
         const restaurantsData = await restaurantsRes.json();
 
-        console.log("HOME CURRENT USER:", user);
-
         const userLatitude = Number(user.latitude);
         const userLongitude = Number(user.longitude);
 
@@ -88,6 +90,7 @@ function Home({ isDarkMode, searchQuery }) {
           return;
         }
 
+        // Attach distances, but DO NOT sort here anymore!
         const restaurantsWithDistance = restaurantsData.map((restaurant) => {
           const restaurantLatitude = Number(restaurant.latitude);
           const restaurantLongitude = Number(restaurant.longitude);
@@ -113,12 +116,6 @@ function Home({ isDarkMode, searchQuery }) {
           };
         });
 
-        restaurantsWithDistance.sort((a, b) => {
-          if (a.distanceKm === null) return 1;
-          if (b.distanceKm === null) return -1;
-          return a.distanceKm - b.distanceKm;
-        });
-
         setRestaurants(restaurantsWithDistance);
       } catch (error) {
         console.error("Failed to load home data:", error);
@@ -131,9 +128,29 @@ function Home({ isDarkMode, searchQuery }) {
     fetchData();
   }, []);
 
-  const filteredRestaurants = restaurants.filter(restaurant =>
-    restaurant.name.toLowerCase().includes((searchQuery || '').toLowerCase())
-  );
+  // --- NEW: Dynamic Filtering & Sorting Pipeline ---
+  const processedRestaurants = restaurants
+    .filter(restaurant =>
+      // 1. Search Bar 
+      restaurant.name.toLowerCase().includes((searchQuery || '').toLowerCase())
+    )
+    .filter(restaurant => 
+      // 2. Kosher Toggle
+      filterKosher ? restaurant.isKosher : true
+    )
+    .sort((a, b) => {
+      // 3. Sorting Logic
+      if (sortBy === 'distance') {
+        if (a.distanceKm === null) return 1;
+        if (b.distanceKm === null) return -1;
+        return a.distanceKm - b.distanceKm;
+      } else if (sortBy === 'ratingDesc') {
+        return (b.averageRating || 0) - (a.averageRating || 0); // High to Low
+      } else if (sortBy === 'ratingAsc') {
+        return (a.averageRating || 0) - (b.averageRating || 0); // Low to High
+      }
+      return 0;
+    });
 
   if (loading) {
     return (
@@ -145,16 +162,54 @@ function Home({ isDarkMode, searchQuery }) {
 
   return (
     <div className="container mt-4">
-      <h2 className="fw-bold mb-4">Recommended for you</h2>
+      
+      {/* --- NEW: Controls Header --- */}
+      <div className="d-flex flex-wrap justify-content-between align-items-end mb-4 border-bottom pb-3 gap-3">
+        <h2 className={`fw-bold m-0 ${isDarkMode ? 'text-light' : 'text-dark'}`}>Recommended for you</h2>
+        
+        <div className="d-flex align-items-center gap-4">
+          
+          {/* Kosher Switch */}
+          <div className="form-check form-switch d-flex align-items-center m-0">
+            <input 
+              className="form-check-input me-2" 
+              type="checkbox" 
+              id="kosherSwitch" 
+              checked={filterKosher} 
+              onChange={(e) => setFilterKosher(e.target.checked)} 
+              style={{ cursor: 'pointer', marginTop: 0 }}
+            />
+            <label 
+              className="form-check-label fw-bold mb-0" 
+              htmlFor="kosherSwitch" 
+              style={{ cursor: 'pointer', color: isDarkMode ? '#f8f9fa' : '#212529' }}
+            >
+              ✡️ Kosher Only
+            </label>
+          </div>
+
+          {/* Sort Dropdown */}
+          <select 
+            className={`form-select w-auto shadow-sm fw-bold ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}
+            value={sortBy} 
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            <option value="distance">📍 Closest to Me</option>
+            <option value="ratingDesc">⭐ Rating (High to Low)</option>
+            <option value="ratingAsc">⭐ Rating (Low to High)</option>
+          </select>
+        </div>
+      </div>
 
       {locationMessage && (
-        <div className="alert alert-warning">
+        <div className="alert alert-warning shadow-sm">
           {locationMessage}
         </div>
       )}
 
       <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-        {filteredRestaurants.map((restaurant) => (
+        {/* Make sure to map over processedRestaurants! */}
+        {processedRestaurants.map((restaurant) => (
           <div className="col" key={restaurant.id}>
             <Link to={`/restaurant/${restaurant.id}`} className="text-decoration-none">
               <RestaurantCard
@@ -170,10 +225,10 @@ function Home({ isDarkMode, searchQuery }) {
           </div>
         ))}
 
-        {filteredRestaurants.length === 0 && (
+        {processedRestaurants.length === 0 && (
           <div className="col-12 mt-4 text-center">
             <h4 className={isDarkMode ? "text-light" : "text-muted"}>
-              No restaurants found matching "{searchQuery || ''}"
+              No restaurants found matching your filters.
             </h4>
           </div>
         )}
