@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Register from './pages/Register';
 import Login from './pages/Login';
@@ -57,8 +57,7 @@ function AppContent({
   const hideHeader = location.pathname === '/login' || location.pathname === '/register';
 
   return (
-    <div className={`min-vh-100 pb-5 ${isDarkMode ? 'bg-dark text-white' : 'bg-light text-dark'}`}>
-      
+    <div className={isDarkMode ? 'bg-dark text-white min-vh-100' : 'bg-light text-dark min-vh-100'}>    
       {/* 3. Only render the Header if hideHeader is false */}
       {!hideHeader && (
         <Header 
@@ -94,7 +93,12 @@ function AppContent({
 
 // 4. The Main App Component
 function App() {
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    return localStorage.getItem('isDarkMode') === 'true';
+  });
+  useEffect(() => {
+    localStorage.setItem('isDarkMode', isDarkMode);
+  }, [isDarkMode]);
   const [cartItems, setCartItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
