@@ -748,12 +748,10 @@ const fetchAdminData = async () => {
             </div>
           </div>
         </div>
-
-        {/* Right Column */}
        {/* Right Column */}
         <div className="col-md-6">
-          <div className={`card shadow-sm ${themeClass} sticky-top`} style={{ top: '20px' }}>
-            <div className="card-body">
+              <div className={`card shadow-sm ${themeClass} sticky-top`} style={{ top: '100px', zIndex: 1 }}>
+              <div className="card-body">
               <h5 className="fw-bold border-bottom pb-2">4. Live Kitchen Queue</h5>
 
               {pendingOrders.length === 0 ? (
