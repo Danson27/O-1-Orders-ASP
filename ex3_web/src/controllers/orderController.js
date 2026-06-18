@@ -1,4 +1,5 @@
 const Orders = require('../models/orderModels')
+const userModel = require('../models/userModels');
 
 const getAllUserOrders = (req, res) => {
     const userId = req.headers['user-id'];
@@ -7,10 +8,14 @@ const getAllUserOrders = (req, res) => {
     }
 
     const allOrders = Orders.getAllOrders();
-
-    const userOrders = allOrders.filter(order => order.userId === userId);
-
-    res.status(200).json(userOrders);
+    const user = userModel.findUserById(userId);
+    // THE ROLE CHECK: Admins get the master list, Customers get only theirs
+    if (user && user.role === 'admin') {
+        return res.status(200).json(allOrders);
+    } else {
+        const userOrders = allOrders.filter(order => String(order.userId) === String(userId));
+        return res.status(200).json(userOrders);
+    }
 }
 
 const createOrder = (req, res) => {

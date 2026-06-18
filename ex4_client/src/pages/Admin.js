@@ -16,7 +16,7 @@ function Admin({ isDarkMode }) {
   // Data States
   const [pendingOrders, setPendingOrders] = useState([]);
   const [restaurants, setRestaurants] = useState([]);
-
+  const[users, setUsers] = useState([]);
   // Form 1 States - Create Restaurant
   const [restForm, setRestForm] = useState({
     name: '',
@@ -58,15 +58,17 @@ function Admin({ isDarkMode }) {
   // Fetch Data on Load
 const fetchAdminData = async () => {
   try {
-    const [ordersRes, restRes] = await Promise.all([
-      fetch('http://localhost:3000/api/orders', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'user-id': currentUserId
-        }
-      }),
-      fetch('http://localhost:3000/api/restaurants')
-    ]);
+
+    const authHeaders = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+        'user-id': currentUserId ? String(currentUserId) : ''
+        };
+    const [ordersRes, restRes, usersRes] = await Promise.all([
+        fetch('http://localhost:3000/api/orders', { headers: authHeaders }),
+        fetch('http://localhost:3000/api/restaurants', { headers: authHeaders }),
+        fetch('http://localhost:3000/api/users', { headers: authHeaders }) // Fetch the dictionary
+      ]);
 
     if (ordersRes.ok) {
       const ordersData = await ordersRes.json();
@@ -77,6 +79,10 @@ const fetchAdminData = async () => {
       const restData = await restRes.json();
       setRestaurants(restData);
     }
+    if (usersRes.ok) {
+        const userData = await usersRes.json();
+        setUsers(userData);
+      }
   } catch (err) {
     console.error(err);
   }
@@ -744,6 +750,7 @@ const fetchAdminData = async () => {
         </div>
 
         {/* Right Column */}
+       {/* Right Column */}
         <div className="col-md-6">
           <div className={`card shadow-sm ${themeClass} sticky-top`} style={{ top: '20px' }}>
             <div className="card-body">
@@ -755,33 +762,46 @@ const fetchAdminData = async () => {
                 </p>
               ) : (
                 <ul className="list-group mt-3">
-                  {pendingOrders.map(order => (
-                    <li
-                      key={order.id}
-                      className={`list-group-item d-flex justify-content-between align-items-center ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}
-                    >
-                      <div>
-                        <strong>Order #{order.id}</strong> (User: {order.userId})
-                        <br />
-                        <small className="fw-bold text-success">
-                          Total: ₪{Number(order.total).toFixed(2)}
-                        </small>
-                      </div>
+                  {pendingOrders.map(order => {
+                    
+                    // --- THE TRANSLATORS ---
+                    const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
+                    const restName = restaurant ? restaurant.name : "Unknown Restaurant";
+                    
+                    const user = users.find(u => String(u.id) === String(order.userId));
+                    const userName = user && user.name ? user.name : `User #${order.userId}`;
 
-                      <button
-                        onClick={() => handleMarkDelivered(order.id)}
-                        className="btn btn-sm btn-warning fw-bold text-dark shadow-sm"
-                      >
-                        Mark Delivered ✓
-                      </button>
-                    </li>
-                  ))}
+                    const itemNames = order.items && order.items.length > 0 
+                      ? order.items.map(item => {
+                          if (typeof item === 'object' && item.name) return item.name;
+                          const product = restaurant?.products?.find(p => String(p.id) === String(item));
+                          return product ? product.name : `Item #${item}`;
+                        }).join(', ')
+                      : 'Custom Order';
+
+                    return (
+                      <li key={order.id} className={`list-group-item d-flex justify-content-between align-items-center ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
+                        <div>
+                          <h6 className="fw-bold mb-1">{restName}</h6>
+                          <div className="small mb-1">
+                            <span className="fw-semibold">For:</span> {userName}
+                          </div>
+                          <div className="small text-muted mb-2">
+                            <span className="fw-semibold">Items:</span> {itemNames}
+                          </div>
+                          <small className="fw-bold text-success">Total: ₪{Number(order.total).toFixed(2)}</small>
+                        </div>
+                        <button onClick={() => handleMarkDelivered(order.id)} className="btn btn-sm btn-warning fw-bold text-dark shadow-sm h-100">
+                          Mark Delivered ✓
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );
