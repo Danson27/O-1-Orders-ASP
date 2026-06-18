@@ -1,6 +1,11 @@
 const db = require('../data/db');
+const { get } = require('../routes/userRoutes');
 
 let nextUserId = 1;
+
+function getAllUsers() {
+  return db.users; // Return the entire array from the database
+}
 
 function createUser(
   username,
@@ -79,5 +84,6 @@ module.exports = {
   findUserById,
   findUserByUsername,
   findUserByUsernameAndPassword,
-  updateUser
+  updateUser,
+  getAllUsers
 };

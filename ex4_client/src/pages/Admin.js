@@ -765,12 +765,30 @@ const fetchAdminData = async () => {
                   {pendingOrders.map(order => {
                     
                     // --- THE TRANSLATORS ---
-                    const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
+                    // const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
+                    // const restName = restaurant ? restaurant.name : "Unknown Restaurant";
+                    
+                    // const user = users.find(u => String(u.id) === String(order.userId));
+                    // const userName = user && user.name ? user.name : `User #${order.userId}`;
+                    // --- THE TRANSLATORS ---
+                    const restaurant = restaurants.find(r => String(r.id || r._id) === String(order.restaurantId));
                     const restName = restaurant ? restaurant.name : "Unknown Restaurant";
                     
-                    const user = users.find(u => String(u.id) === String(order.userId));
-                    const userName = user && user.name ? user.name : `User #${order.userId}`;
+                    // 1. Safety check: Ensure 'users' is actually an array (fixes nested object issues)
+                    const userList = Array.isArray(users) ? users : (users.data || users.users || []);
+                    
+                    // 2. Check for both 'id' and '_id'
+                    const user = userList.find(u => String(u.id || u._id) === String(order.userId));
+                    
+                    // 3. Fallback to username if 'name' doesn't exist
+                    const userName = user && (user.name || user.username) 
+                      ? (user.name || user.username) 
+                      : `User #${order.userId}`;
 
+                    // 🕵️‍♂️ THE TRAP: If it STILL fails, this will tell us exactly why in the F12 Console
+                    if (!user) {
+                      console.log(`Failed to translate User #${order.userId}. Here is the dictionary we searched:`, userList);
+                    }
                     const itemNames = order.items && order.items.length > 0 
                       ? order.items.map(item => {
                           if (typeof item === 'object' && item.name) return item.name;
