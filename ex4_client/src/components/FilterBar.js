@@ -5,7 +5,7 @@ function FilterBar({ isDarkMode, filterKosher, setFilterKosher, sortBy, setSortB
   return (
     <div className="d-flex flex-wrap justify-content-between align-items-end mb-4 border-bottom pb-3 gap-3">
       <h2 className={`fw-bold m-0 ${isDarkMode ? 'text-light' : 'text-dark'}`}>
-        Recommended for you
+        Where Your Hunger Meets Its End! 🍔🍕🥗
       </h2>
       
       <div className="d-flex align-items-center gap-4">
