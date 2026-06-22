@@ -1,0 +1,26 @@
+# use the official GCC image as the base image
+FROM gcc:latest
+
+# create a folder inside the container for the application
+WORKDIR /app
+
+COPY CMakeLists.txt . 
+
+# Copy Files: Move your local src and data folders into the container
+COPY src/ ./src/
+COPY data/ ./data/
+
+# the compilation step
+RUN apt-get update && apt-get install -y cmake 
+RUN cmake -S . -B build 
+RUN cmake --build build
+
+
+# expose the port that the server will listen on
+EXPOSE 8080
+
+# command to run the server
+# CMD ["./server", "8080"]
+
+CMD ["./build/RecommendationProject", "8080"]
+

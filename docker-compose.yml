@@ -1,0 +1,36 @@
+services:
+  ex2_server:
+    build:
+      context: ./ex2_server
+      dockerfile: Dockerfile.server
+    ports:
+      - "8080:8080"
+    networks:
+      - app_network
+    volumes:
+      - ./ex2_server/data:/app/data
+
+  ex3_web:
+    build:
+      context: ./ex3_web
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - ex2_server
+    networks:
+      - app_network
+    environment:
+      - EX2_HOST=ex2_server
+      - EX2_PORT=8080
+    volumes:
+      # 1. Map your code for hot-reloading (optional)
+      - ./ex3_web:/app
+      # 2. Prevent the container's node_modules from being overwritten by your host's node_modules
+      - /app/node_modules
+      # 3. Specifically map the uploads folder to persist user images
+      - ./ex3_web/uploads:/app/uploads
+
+networks:
+  app_network:
+    driver: bridge

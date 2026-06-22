@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  server_container:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    ports:
+      - "8080:8080" # Maps the host machine's port 8080 to the container's port 8080
+    volumes:
+      - ./data:/app/data # Mounts the local data directory to the container's data directory
+    networks:
+      - exercise_network
+
+  client_container:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    depends_on:
+      - server_container # Ensures the server boots up first
+    networks:
+      - exercise_network
+    stdin_open: true # Keeps the console open for input
+    tty: true        # Allocates a terminal for the UI
+
+networks:
+  exercise_network:
+    driver: bridge
