@@ -4,13 +4,39 @@ import { COLORS, SPACING, FONTS } from './Theme';
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
     backgroundColor: COLORS.background,
   },
-  text: {
-    fontSize: FONTS.standard,
-    fontWeight: FONTS.bold,
-    color: COLORS.text,
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: SPACING.sm,
+    color: COLORS.textMuted,
+    fontSize: FONTS.medium,
+  },
+  locationMessageContainer: {
+    backgroundColor: '#fff3cd',
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    marginHorizontal: SPACING.lg,
+    borderRadius: 8,
+  },
+  locationMessageText: {
+    color: '#856404',
+    fontSize: FONTS.small,
+  },
+  cardWrapper: {
+    paddingHorizontal: SPACING.lg,
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    marginTop: 30,
+  },
+  emptyText: {
+    color: COLORS.textMuted,
+    fontSize: FONTS.medium,
   }
 });
