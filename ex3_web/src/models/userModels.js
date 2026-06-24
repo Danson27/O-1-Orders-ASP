@@ -9,8 +9,8 @@ const userSchema = new Schema({
   address: { type: String, required: true },
   latitude: { type: Number, required: true },
   longitude: { type: Number, required: true },
-  profilePic: { type: String, required: true },
-  role: { type: String, enum: ['customer', 'restaurant'], default: 'customer' }
+  profilePic: { type: String, default: 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png' },
+  role: { type: String, enum: ['customer', 'admin'], default: 'customer' }
 });
 
 const User = mongoose.model('User', userSchema);
