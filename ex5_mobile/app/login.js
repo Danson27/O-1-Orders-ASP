@@ -13,7 +13,7 @@ import { useRouter } from 'expo-router';
 import { styles } from '../styles/login.styles';
 import { COLORS } from '../styles/Theme';
 
-const API_BASE = 'http://10.0.2.2:3000';
+import { API_BASE } from '../config/api';
 
 
 export default function Login() {
