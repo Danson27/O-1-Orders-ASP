@@ -3,8 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'rea
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { styles } from '../../styles/profile.styles';
-
-const API_BASE = 'http://10.0.2.2:3000';
+import { API_BASE } from '../../config/api';
 
 export default function Profile() {
   const router = useRouter();

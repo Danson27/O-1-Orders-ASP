@@ -17,10 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { styles } from '../styles/admin.styles';
 import { COLORS } from '../styles/Theme';
 
-const API_BASE = 'http://10.0.2.2:3000';
-// Android emulator: http://10.0.2.2:3000
-// Web: http://localhost:3000
-// Real phone: http://YOUR_COMPUTER_IP:3000
+import { API_BASE } from '../config/api';
 
 export default function AdminDashboard() {
   const router = useRouter();

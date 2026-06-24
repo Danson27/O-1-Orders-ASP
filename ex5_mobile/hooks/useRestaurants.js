@@ -2,10 +2,7 @@ import { useState, useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_BASE = 'http://10.0.2.2:3000';
-// Android emulator: http://10.0.2.2:3000
-// Web: http://localhost:3000
-// Real phone: http://YOUR_COMPUTER_IP:3000
+import { API_BASE } from '../config/api';
 
 export const useRestaurants = (searchQuery, filterKosher, sortBy) => {
   const [restaurants, setRestaurants] = useState([]);
