@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { API_BASE } from '../config/api';
 
 export const useRestaurantMenu = (id) => {
   const [restaurant, setRestaurant] = useState(null);
@@ -6,26 +9,71 @@ export const useRestaurantMenu = (id) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // TEMPORARY BYPASS: Mocking Dan's /api/restaurants/:id/products route
-    const fetchMockMenu = () => {
-      setRestaurant({
-        id: id,
-        name: id == 3 ? "Mutex Shawarma" : "O(1) Burgers", // Just a quick mock match
-        address: "123 Algorithm Blvd",
-        averageRating: 4.5,
-      });
-
-      setProducts([
-        { id: 101, name: "Classic Burger", description: "O(1) time complexity to eat. Juicy beef patty.", price: 14.99 },
-        { id: 102, name: "Truffle Fries", description: "Crispy fries with parmesan and truffle oil.", price: 6.99 },
-        { id: 103, name: "Binary Beverage", description: "It's either Coke or Pepsi, you don't get to choose.", price: 2.99 }
-      ]);
-      
-      setLoading(false);
-    };
-
-    setTimeout(fetchMockMenu, 500);
+    fetchRestaurantMenu();
   }, [id]);
 
-  return { restaurant, products, loading };
+  const fetchRestaurantMenu = async () => {
+    try {
+      setLoading(true);
+
+      const token = await AsyncStorage.getItem('token');
+      const userId = await AsyncStorage.getItem('userId');
+
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        'user-id': String(userId)
+      };
+
+      const restaurantResponse = await fetch(
+        `${API_BASE}/api/restaurants/${id}`,
+        {
+          headers
+        }
+      );
+
+      const restaurantData = await restaurantResponse.json();
+
+      if (!restaurantResponse.ok) {
+        console.log('Failed to fetch restaurant:', restaurantData);
+        setRestaurant(null);
+        setProducts([]);
+        return;
+      }
+
+      setRestaurant(restaurantData);
+
+      const productsResponse = await fetch(
+        `${API_BASE}/api/restaurants/${id}/products`,
+        {
+          headers
+        }
+      );
+
+      const productsData = await productsResponse.json();
+
+      if (!productsResponse.ok) {
+        console.log('Failed to fetch products:', productsData);
+        setProducts([]);
+        return;
+      }
+
+      const productList = Array.isArray(productsData)
+        ? productsData
+        : productsData.products || productsData.data || [];
+
+      setProducts(productList);
+    } catch (error) {
+      console.log('Restaurant menu error:', error);
+      setRestaurant(null);
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return {
+    restaurant,
+    products,
+    loading
+  };
 };

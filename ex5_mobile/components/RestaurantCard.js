@@ -21,9 +21,15 @@ export default function RestaurantCard({
           <Text style={styles.subtitle}>📍 {address}</Text>
         ) : null}
 
-        {distanceKm !== null && distanceKm !== undefined ? (
-          <Text style={styles.subtitle}>🚗 {distanceKm.toFixed(1)} km away</Text>
-        ) : null}
+         {distanceKm !== null && distanceKm !== undefined ? (
+           <Text style={styles.subtitle}>
+             🚗 {Number(distanceKm).toFixed(1)} km away
+           </Text>
+         ) : (
+           <Text style={styles.subtitle}>
+             🚗 Distance unavailable
+           </Text>
+         )}
 
         <View style={styles.statsRow}>
           <View style={styles.ratingBadge}>
