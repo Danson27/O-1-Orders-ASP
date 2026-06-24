@@ -1,114 +1,117 @@
-const productModel = require('../models/productModels');
-const userModel = require('../models/userModels')
+const Restaurant = require('../models/restaurantModels'); // We use the Restaurant model now
+const User = require('../models/userModels');
 const { sendCommandToCPP } = require('../../utils/tcpClient');
 
-function getProductsByRestaurantId(req, res) {
-  const restaurantId = req.params.id;
-  const userId = req.headers['user-id'];
-
-  if (!userId) {
-    return res.status(401).json({
-      error: 'user-id header is required'
-    });
-  }
-  const userExists = userModel.findUserById(userId);
-  if (!userExists) {
-    // If user is undefined/null, stop the request right here.
-    return res.status(404).json({
-      error: 'User not found'
-    });
-  }
-  const result = productModel.getProductsByRestaurantId(restaurantId);
-
-  if (!result.restaurant) {
-    return res.status(404).json({
-      error: 'Restaurant not found'
-    });
-  }
-
-  return res.status(200).json(result.products);
-}
-
-function createProduct(req, res) {
-  const userId = req.headers['user-id'];
-
-  if (!userId) {
-    return res.status(401).json({
-      error: 'user-id header is required'
-    });
-  }
-  const userExists = userModel.findUserById(userId);
-  if (!userExists) {
-    // If user is undefined/null, stop the request right here.
-    return res.status(404).json({
-      error: 'User not found'
-    });
-  }
-  // must be admin
-  if (userExists.role !== 'admin') {
-      return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
-  }
-  
-  const restaurantId = req.params.id;
-  const { name, description, price } = req.body;
-
-  if (!name || !description || price === undefined) {
-    return res.status(400).json({
-      error: 'Name, description and price are required'
-    });
-  }
-
-  const result = productModel.createProduct(
-    restaurantId,
-    name,
-    description,
-    price
-  );
-
-  if (!result.restaurant) {
-    return res.status(404).json({
-      error: 'Restaurant not found'
-    });
-  }
-
-  return res
-    .status(201)
-    .location(`/api/restaurants/${restaurantId}/products/${result.product.id}`)
-    .json(result.product);
-}
-
-async function getProductById(req, res) {
-  const restaurantId = req.params.id;
-  const productId = req.params.pId;
-  const userId = req.headers['user-id'];
-
-  if (!userId) {
-    return res.status(401).json({
-      error: 'user-id header is required'
-    });
-  }
-  const userExists = userModel.findUserById(userId);
-  if (!userExists) {
-    // If user is undefined/null, stop the request right here.
-    return res.status(404).json({
-      error: 'User not found'
-    });
-  }
-  const result = productModel.findProductById(restaurantId, productId);
-
-  if (!result.restaurant) {
-    return res.status(404).json({
-      error: 'Restaurant not found'
-    });
-  }
-
-  if (!result.product) {
-    return res.status(404).json({
-      error: 'Product not found'
-    });
-  }
-
+async function getProductsByRestaurantId(req, res) {
   try {
+    const restaurantId = req.params.id;
+    const userId = req.headers['user-id'];
+
+    if (!userId) {
+      return res.status(401).json({
+        error: 'user-id header is required'
+      });
+    }
+
+    const userExists = await User.findById(userId);
+    if (!userExists) {
+      return res.status(404).json({
+        error: 'User not found'
+      });
+    }
+
+    const restaurant = await Restaurant.findById(restaurantId);
+    if (!restaurant) {
+      return res.status(404).json({
+        error: 'Restaurant not found'
+      });
+    }
+
+    return res.status(200).json(restaurant.products);
+  } catch (error) {
+    console.error("Error fetching products by restaurant ID:", error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+async function createProduct(req, res) {
+  try {
+    const userId = req.headers['user-id'];
+
+    if (!userId) {
+      return res.status(401).json({
+        error: 'user-id header is required'
+      });
+    }
+
+    const userExists = await User.findById(userId);
+    if (!userExists) {
+      return res.status(404).json({
+        error: 'User not found'
+      });
+    }
+    // must be admin
+    if (userExists.role !== 'admin') {
+      return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
+    }
+
+    const restaurantId = req.params.id;
+    const { name, description, price } = req.body;
+
+    if (!name || !description || price === undefined) {
+      return res.status(400).json({
+        error: 'Name, description, and price are required'
+      });
+    }
+
+    const restaurant = await Restaurant.findById(restaurantId);
+    if (!restaurant) {
+      return res.status(404).json({
+        error: 'Restaurant not found'
+      });
+    }
+    
+    restaurant.products.push({ name, description, price });
+
+    await restaurant.save();
+
+    const newProduct = restaurant.products[restaurant.products.length - 1];
+
+   return res
+      .status(201)
+      .location(`/api/restaurants/${restaurantId}/products/${newProduct._id}`)
+      .json(newProduct);
+  } catch (error) {
+    console.error("Error creating product:", error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+}async function getProductById(req, res) {
+  try {
+    const restaurantId = req.params.id;
+    const productId = req.params.pId;
+    const userId = req.headers['user-id'];
+
+    if (!userId) {
+      return res.status(401).json({ error: 'user-id header is required' });
+    }
+    
+    const userExists = await User.findById(userId);
+    if (!userExists) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const restaurant = await Restaurant.findById(restaurantId);
+    if (!restaurant) {
+      return res.status(404).json({ error: 'Restaurant not found' });
+    }
+
+    // Use Mongoose's .id() method to search the embedded array
+    const product = restaurant.products.id(productId);
+    if (!product) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    try {
       let cppResponse = await sendCommandToCPP(`PATCH ${userId} ${productId}`);
 
       if (cppResponse.includes('404')) {
@@ -126,88 +129,100 @@ async function getProductById(req, res) {
       });
     }
 
-    return res.status(200).json(result.product);
+    return res.status(200).json(product);
+  } catch (error) {
+    console.error("Error fetching product by ID:", error);
+    res.status(500).json({ error: 'Internal server error' });
   }
-
-
-function updateProduct(req, res) {
-  const restaurantId = req.params.id;
-  const productId = req.params.pId;
-  const userId = req.headers['user-id'];
-
-  if (!userId) {
-    return res.status(401).json({
-      error: 'user-id header is required'
-    });
-  }
-  const userExists = userModel.findUserById(userId);
-  if (!userExists) {
-    // If user is undefined/null, stop the request right here.
-    return res.status(404).json({
-      error: 'User not found'
-    });
-  }
-  // must be admin
-  if (userExists.role !== 'admin') {
-      return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
-  }
-  const result = productModel.updateProduct(
-    restaurantId,
-    productId,
-    req.body
-  );
-
-  if (!result.restaurant) {
-    return res.status(404).json({
-      error: 'Restaurant not found'
-    });
-  }
-
-  if (!result.product) {
-    return res.status(404).json({
-      error: 'Product not found'
-    });
-  }
-
-  return res.status(204).end();
 }
 
-function deleteProduct(req, res) {
-  const restaurantId = req.params.id;
-  const productId = req.params.pId;
-  const userId = req.headers['user-id'];
+async function updateProduct(req, res) {
+  try {
+    const restaurantId = req.params.id;
+    const productId = req.params.pId;
+    const userId = req.headers['user-id'];
 
-  if (!userId) {
-    return res.status(401).json({
-      error: 'user-id header is required'
-    });
-  }
-  const userExists = userModel.findUserById(userId);
-  if (!userExists) {
-    // If user is undefined/null, stop the request right here.
-    return res.status(404).json({
-      error: 'User not found'
-    });
-  }
-  // must be admin
-  if (userExists.role !== 'admin') {
+    if (!userId) {
+      return res.status(401).json({ error: 'user-id header is required' });
+    }
+    
+    const userExists = await User.findById(userId);
+    if (!userExists) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    
+    // must be admin
+    if (userExists.role !== 'admin') {
       return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
-  }
-  const result = productModel.deleteProduct(restaurantId, productId);
+    }
 
-  if (!result.restaurant) {
-    return res.status(404).json({
-      error: 'Restaurant not found'
-    });
-  }
+    const restaurant = await Restaurant.findById(restaurantId);
+    if (!restaurant) {
+      return res.status(404).json({ error: 'Restaurant not found' });
+    }
 
-  if (!result.deleted) {
-    return res.status(404).json({
-      error: 'Product not found'
-    });
-  }
+    const product = restaurant.products.id(productId);
+    if (!product) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
 
-  return res.status(204).end();
+    // Apply the updates to the specific sub-document
+    const { name, description, price } = req.body;
+    if (name !== undefined) product.name = name;
+    if (description !== undefined) product.description = description;
+    if (price !== undefined) product.price = Number(price);
+
+    // Save the parent document
+    await restaurant.save();
+
+    return res.status(204).end();
+  } catch (error) {
+    console.error("Error updating product:", error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+async function deleteProduct(req, res) {
+  try {
+    const restaurantId = req.params.id;
+    const productId = req.params.pId;
+    const userId = req.headers['user-id'];
+
+    if (!userId) {
+      return res.status(401).json({ error: 'user-id header is required' });
+    }
+    
+    const userExists = await User.findById(userId);
+    if (!userExists) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    
+    // must be admin
+    if (userExists.role !== 'admin') {
+      return res.status(403).json({ error: "Forbidden: You do not have Admin privileges." });
+    }
+
+    const restaurant = await Restaurant.findById(restaurantId);
+    if (!restaurant) {
+      return res.status(404).json({ error: 'Restaurant not found' });
+    }
+
+    const product = restaurant.products.id(productId);
+    if (!product) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    // Mongoose command to remove a sub-document
+    product.deleteOne();
+    
+    // Save the parent document to finalize the deletion
+    await restaurant.save();
+
+    return res.status(204).end();
+  } catch (error) {
+    console.error("Error deleting product:", error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 }
 
 module.exports = {

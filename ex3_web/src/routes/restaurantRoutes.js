@@ -10,5 +10,4 @@ router.post('/', restaurantController.createRestaurant);
 router.get('/:id', restaurantController.getRestaurantById);
 router.patch('/:id', restaurantController.updateRestaurant);
 router.delete('/:id', restaurantController.deleteRestaurant);
-router.patch('/:id/rate', restaurantController.addReview);
 module.exports = router;

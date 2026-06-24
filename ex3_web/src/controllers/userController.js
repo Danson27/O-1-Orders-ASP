@@ -211,7 +211,10 @@ async function updateUser(req, res) {
     }
 
     // 1. Update the document in MongoDB and return the modified version
-    const updatedUser = await User.findByIdAndUpdate(targetId, updates, { new: true });
+    const updatedUser = await User.findByIdAndUpdate(
+      targetId, 
+      updates, 
+      { new: true } );
 
     if (!updatedUser) {
       return res.status(404).json({

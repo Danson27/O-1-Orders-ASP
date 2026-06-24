@@ -1,5 +1,6 @@
 const Restaurant = require('../models/restaurantModels');
-const userModel = require('../models/userModels');
+const User = require('../models/userModels');
+const fs = require('fs');
 
 const isValidLatitude = (latitude) => {
     const num = Number(latitude);
@@ -11,249 +12,260 @@ const isValidLongitude = (longitude) => {
     return !Number.isNaN(num) && num >= -180 && num <= 180;
 };
 
-// GET /api/restaurants
-const getRestaurants = (req, res) => {
-    const allRestaurants = Restaurant.getAll();
-    return res.status(200).type('json').send(JSON.stringify(allRestaurants, null, 2) + '\n');
-};
-
-// GET /api/restaurants/:id
-const getRestaurantById = (req, res) => {
-    const id = req.params.id;
-    const restaurant = Restaurant.getById(id);
-
-    if (!restaurant) {
-        const errorMessage = { error: "Restaurant not found" };
-        return res.status(404).type('json').send(JSON.stringify(errorMessage, null, 2) + '\n');
+// new get function to fetch all restaurants from MongoDB
+async function getRestaurants(req, res) {
+    try {
+        const allRests = await Restaurant.find({});
+        return res.status(200).type('json').send(JSON.stringify(allRests, null, 2) + '\n');
+    } catch (error) {
+        console.error("Error fetching restaurants:", error);
+        res.status(500).json({ error: 'Internal server error' });
     }
+}
 
-    return res.status(200).type('json').send(JSON.stringify(restaurant, null, 2) + '\n');
-};
+// new get function to fetch a restaurant by ID from MongoDB
+async function getRestaurantById(req, res) {
+    try {
+        const restaurantId = await Restaurant.findById(req.params.id);
+        if (!restaurantId) {
+            return res.status(404).json({
+                error: 'Restaurant not found'
+            });
+        }
+        res.status(200).json(
+            { restaurant: restaurantId }
+        );
+    } catch (error) {
+        console.error("Error fetching restaurant by ID:", error);
+        res.status(500).json({ error: 'Internal server error' });
 
-// POST /api/restaurants
-const createRestaurant = (req, res) => {
-    const userId = req.headers['user-id'];
-
-    console.log("Evaluated userId:", userId, "| Type:", typeof userId);
-
-    if (!userId || userId === 'null' || userId === 'undefined') {
-        return res.status(401).json({
-            error: "Unauthorized: You must be logged in to create a restaurant."
-        });
     }
+}
 
-    const user = userModel.findUserById(userId);
+// new post function to create a restaurant in MongoDB
+async function createRestaurant(req, res) {
+    try {
+        const userId = req.headers['user-id'];
+        console.log("Evaluated userId:", userId, "| Type:", typeof userId);
 
-    if (!user || user.role !== 'admin') {
-        return res.status(403).json({
-            error: "Forbidden: You do not have Admin privileges."
-        });
-    }
+        if (!userId || userId === 'null' || userId === 'undefined') {
+            return res.status(401).json({
+                error: "Unauthorized: You must be logged in to create a restaurant."
+            });
+        }
 
-    const {
-        name,
-        address,
-        latitude,
-        longitude,
-        averageRating,
-        reviews,
-        isKosher
-    } = req.body;
+        let user;
+        try {
+            user = await User.findById(userId);
+        } catch (err) {
+            // If the userId format is invalid (not a 24-character hex), it throws an error.
+            // We catch it here to gracefully return a 403 rather than a 500 server crash.
+            return res.status(403).json({
+                error: "Forbidden: You do not have Admin privileges."
+            });
+        }
 
-    if (!name || !name.trim()) {
-        return res.status(400).json({
-            error: "Restaurant name is required"
-        });
-    }
+        if (!user || user.role !== 'admin') {
+            return res.status(403).json({
+                error: "Forbidden: You do not have Admin privileges."
+            });
+        }
+        const {
+            name,
+            address,
+            latitude,
+            longitude,
+            averageRating,
+            reviews,
+            isKosher
+        } = req.body;
+        if (!name || !name.trim()) {
+            return res.status(400).json({
+                error: "Restaurant name is required"
+            });
+        }
 
-    if (!address || !address.trim()) {
-        return res.status(400).json({
-            error: "Restaurant address is required"
-        });
-    }
+        if (!address || !address.trim()) {
+            return res.status(400).json({
+                error: "Restaurant address is required"
+            });
+        }
 
-    if (latitude === undefined || latitude === '' || !isValidLatitude(latitude)) {
-        return res.status(400).json({
-            error: "Latitude must be a number between -90 and 90"
-        });
-    }
-
-    if (longitude === undefined || longitude === '' || !isValidLongitude(longitude)) {
-        return res.status(400).json({
-            error: "Longitude must be a number between -180 and 180"
-        });
-    }
-
-    const restaurantData = {
-        name,
-        address,
-        latitude: Number(latitude),
-        longitude: Number(longitude),
-        averageRating: Number(averageRating) || 0,
-        reviews: Number(reviews) || 0,
-        isKosher: isKosher === true || isKosher === 'true',
-        products: []
-    };
-
-    const newRestaurant = Restaurant.create(restaurantData);
-
-    return res.status(201)
-        .location('/api/restaurants/' + newRestaurant.id)
-        .send();
-};
-
-// PATCH /api/restaurants/:id
-const updateRestaurant = (req, res) => {
-    const userId = req.headers['user-id'];
-
-    if (!userId || userId === 'null' || userId === 'undefined') {
-        return res.status(401).json({
-            error: "Unauthorized: You must be logged in to edit a restaurant."
-        });
-    }
-
-    const user = userModel.findUserById(userId);
-
-    if (!user || user.role !== 'admin') {
-        return res.status(403).json({
-            error: "Forbidden: You do not have Admin privileges."
-        });
-    }
-
-    const id = req.params.id;
-
-    const updateData = { ...req.body };
-
-    if (updateData.name !== undefined && !updateData.name.trim()) {
-        return res.status(400).json({
-            error: "Restaurant name cannot be empty"
-        });
-    }
-
-    if (updateData.address !== undefined && !updateData.address.trim()) {
-        return res.status(400).json({
-            error: "Restaurant address cannot be empty"
-        });
-    }
-
-    if (updateData.latitude !== undefined) {
-        if (updateData.latitude === '' || !isValidLatitude(updateData.latitude)) {
+        if (latitude === undefined || latitude === '' || !isValidLatitude(latitude)) {
             return res.status(400).json({
                 error: "Latitude must be a number between -90 and 90"
             });
         }
 
-        updateData.latitude = Number(updateData.latitude);
-    }
-
-    if (updateData.longitude !== undefined) {
-        if (updateData.longitude === '' || !isValidLongitude(updateData.longitude)) {
+        if (longitude === undefined || longitude === '' || !isValidLongitude(longitude)) {
             return res.status(400).json({
                 error: "Longitude must be a number between -180 and 180"
             });
         }
+        const restaurantData = {
+            name,
+            address,
+            latitude: Number(latitude),
+            longitude: Number(longitude),
+            averageRating: Number(averageRating) || 0,
+            reviews: Number(reviews) || 0,
+            isKosher: isKosher === true || isKosher === 'true'
+            // Notice we omit 'products: []' because Mongoose automatically 
+            // creates empty arrays for sub-documents defined in the Schema!
+        };
 
-        updateData.longitude = Number(updateData.longitude);
+        // 3. Save to MongoDB
+        const newRestaurant = new Restaurant(restaurantData);
+        await newRestaurant.save();
+
+        return res.status(201)
+            .location('/api/restaurants/' + newRestaurant._id) // Map to MongoDB's _id
+            .send();
+
+    } catch (error) {
+        console.error("Error creating restaurant:", error);
+        res.status(500).json({ error: "Internal server error" });
     }
+}
 
-    if (updateData.averageRating !== undefined) {
-        updateData.averageRating = Number(updateData.averageRating) || 0;
+// new put function to update a restaurant in MongoDB
+async function updateRestaurant(req, res) {
+    try {
+        const userId = req.headers['user-id'];
+        console.log("Evaluated userId:", userId, "| Type:", typeof userId);
+
+        if (!userId || userId === 'null' || userId === 'undefined') {
+            return res.status(401).json({
+                error: "Unauthorized: You must be logged in to update a restaurant."
+            });
+        }
+
+        let user;
+        try {
+            user = await User.findById(userId);
+        } catch (err) {
+            // If the userId format is invalid (not a 24-character hex), it throws an error.
+            // We catch it here to gracefully return a 403 rather than a 500 server crash.
+            return res.status(403).json({
+                error: "Forbidden: You do not have Admin privileges."
+            });
+        }
+
+        if (!user || user.role !== 'admin') {
+            return res.status(403).json({
+                error: "Forbidden: You do not have Admin privileges."
+            });
+        }
+        const restaurantId = req.params.id;
+        const {
+            name,
+            address,
+            latitude,
+            longitude,
+            averageRating,
+            reviews,
+            isKosher
+        } = req.body;
+        const updates = {};
+        if (name !== undefined) {
+            updates.name = name;
+        }
+        if (address !== undefined) {
+            updates.address = address;
+        }
+        if (latitude !== undefined) {
+            if (!isValidLatitude(latitude)) {
+                return res.status(400).json({
+                    error: "Latitude must be a number between -90 and 90"
+                });
+            }
+            updates.latitude = Number(latitude);
+        }
+        if (longitude !== undefined) {
+            if (!isValidLongitude(longitude)) {
+                return res.status(400).json({
+                    error: "Longitude must be a number between -180 and 180"
+                });
+            }
+            updates.longitude = Number(longitude);
+        }
+        if (averageRating !== undefined) {
+            updates.averageRating = Number(averageRating);
+        }
+        if (reviews !== undefined) {
+            updates.reviews = Number(reviews);
+        }
+        if (isKosher !== undefined) {
+            updates.isKosher = isKosher === true || isKosher === 'true';
+        }
+
+        const updatedRestaurant = await Restaurant.findByIdAndUpdate(
+            restaurantId,
+            updates,
+            { new: true } // Return the updated document
+        );
+
+        if (!updatedRestaurant) {
+            return res.status(404).json({
+                error: "Restaurant not found"
+            });
+        }
+        return res.status(200).json(updatedRestaurant);
+    } catch (error) {
+        console.error("Error updating restaurant:", error);
+        res.status(500).json({ error: "Internal server error" });
     }
+}
 
-    if (updateData.reviews !== undefined) {
-        updateData.reviews = Number(updateData.reviews) || 0;
-    }
+// new delete function to remove a restaurant from MongoDB
+async function deleteRestaurant(req, res) {
+    try {
+        const userId = req.headers['user-id'];
+        console.log("Evaluated userId:", userId, "| Type:", typeof userId);
 
-    if (updateData.isKosher !== undefined) {
-        updateData.isKosher = updateData.isKosher === true || updateData.isKosher === 'true';
-    }
+        if (!userId || userId === 'null' || userId === 'undefined') {
+            return res.status(401).json({
+                error: "Unauthorized: You must be logged in to update a restaurant."
+            });
+        }
 
-    const updatedRestaurant = Restaurant.updateById(id, updateData);
+        let user;
+        try {
+            user = await User.findById(userId);
+        } catch (err) {
+            // If the userId format is invalid (not a 24-character hex), it throws an error.
+            // We catch it here to gracefully return a 403 rather than a 500 server crash.
+            return res.status(403).json({
+                error: "Forbidden: You do not have Admin privileges."
+            });
+        }
 
-    if (!updatedRestaurant) {
-        const errorMessage = { error: "Restaurant not found" };
-        return res.status(404).type('json').send(JSON.stringify(errorMessage, null, 2) + '\n');
-    }
+        if (!user || user.role !== 'admin') {
+            return res.status(403).json({
+                error: "Forbidden: You do not have Admin privileges."
+            });
+        }
+    const restaurantId = req.params.id;
+    const deletedRestaurant = await Restaurant.findByIdAndDelete(restaurantId);
 
-    return res.status(204).send();
-};
-
-// DELETE /api/restaurants/:id
-const deleteRestaurant = (req, res) => {
-    const userId = req.headers['user-id'];
-
-    if (!userId || userId === 'null' || userId === 'undefined') {
-        return res.status(401).json({
-            error: "Unauthorized: You must be logged in to delete."
+    if (!deletedRestaurant) {
+        return res.status(404).json({
+            error: "Restaurant not found"
         });
     }
 
-    const user = userModel.findUserById(userId);
-
-    if (!user || user.role !== 'admin') {
-        return res.status(403).json({
-            error: "Forbidden: You do not have Admin privileges."
-        });
+    return res.status(200).json({ message: "Restaurant deleted successfully" });
+    } catch (error) {
+        console.error("Error deleting restaurant:", error);
+        res.status(500).json({ error: "Internal server error" });
     }
-
-    const id = req.params.id;
-    const isDeleted = Restaurant.deleteById(id);
-
-    if (!isDeleted) {
-        const errorMessage = { error: "Restaurant not found" };
-        return res.status(404).type('json').send(JSON.stringify(errorMessage, null, 2) + '\n');
-    }
-
-    return res.status(204).send();
-};
-
-const addReview = (req, res) => {
-    const restId = req.params.id;
-    const { rating } = req.body;
-    const userId = req.headers['user-id'];
-
-    if (!userId) {
-        return res.status(401).json({ error: "Unauthorized" });
-    }
-
-    const restaurant = Restaurant.getById(restId);
-
-    if (!restaurant) {
-        return res.status(404).json({ error: "Restaurant not found" });
-    }
-
-    const numRating = Number(rating);
-
-    if (Number.isNaN(numRating) || numRating < 1 || numRating > 5) {
-        return res.status(400).json({
-            error: "Rating must be a number between 1 and 5"
-        });
-    }
-
-    const currentAvg = Number(restaurant.averageRating) || 0;
-    const currentReviews = Number(restaurant.reviews) || 0;
-
-    const currentTotalScore = currentAvg * currentReviews;
-    const newReviewsCount = currentReviews + 1;
-    const newAverage = (currentTotalScore + numRating) / newReviewsCount;
-
-    const updatedRestaurant = Restaurant.updateById(restId, {
-        reviews: newReviewsCount,
-        averageRating: Number(newAverage.toFixed(1))
-    });
-
-    if (!updatedRestaurant) {
-        return res.status(500).json({ error: "Failed to save review" });
-    }
-
-    return res.status(200).json(updatedRestaurant);
-};
+    
+}
 
 module.exports = {
     getRestaurants,
     getRestaurantById,
     createRestaurant,
     updateRestaurant,
-    deleteRestaurant,
-    addReview
+    deleteRestaurant
 };
