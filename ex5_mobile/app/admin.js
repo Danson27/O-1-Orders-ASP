@@ -416,7 +416,7 @@ export default function AdminDashboard() {
 
         <FlatList
           data={restaurants}
-          keyExtractor={(item) => String(item.id)}
+          keyExtractor={(item) => String(item._id)}
           scrollEnabled={false}
           renderItem={({ item }) => (
             <View style={styles.dataRow}>
@@ -445,7 +445,7 @@ export default function AdminDashboard() {
 
               <TouchableOpacity
                 style={styles.deleteBtn}
-                onPress={() => handleDeleteRestaurant(item.id)}
+                onPress={() => handleDeleteRestaurant(item._id)}
               >
                 <Text style={styles.deleteBtnText}>Drop</Text>
               </TouchableOpacity>

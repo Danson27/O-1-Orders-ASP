@@ -37,7 +37,7 @@ export default function RestaurantMenu() {
 
       <FlatList
         data={products}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={(item) => item._id.toString()}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.flatListContent}
         renderItem={({ item }) => (

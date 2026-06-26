@@ -28,7 +28,7 @@ export default function Home() {
     <View style={styles.container}>
       <FlatList
         data={processedRestaurants}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={(item) => item._id.toString()}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={(
           <View>
@@ -54,7 +54,7 @@ export default function Home() {
               reviews={item.reviews}
               isKosher={item.isKosher}
               distanceKm={item.distanceKm}
-              onPress={() => router.push(`/restaurant/${item.id}`)}
+              onPress={() => router.push(`/restaurant/${item._id}`)}
             />
           </View>
         )}
