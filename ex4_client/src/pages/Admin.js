@@ -203,7 +203,7 @@ const fetchAdminData = async () => {
     const selectedId = e.target.value;
     setEditRestDetailsId(selectedId);
 
-    const targetRest = restaurants.find(r => String(r.id) === String(selectedId));
+    const targetRest = restaurants.find(r => String(r._id) === String(selectedId));
 
     if (targetRest) {
       setEditRestDetailsForm({
@@ -440,7 +440,7 @@ const fetchAdminData = async () => {
               >
                 <option value="" disabled>Select a Restaurant to Edit...</option>
                 {restaurants.map(rest => (
-                  <option key={rest.id} value={rest.id}>
+                  <option key={rest._id} value={rest._id}>
                     {rest.name}
                   </option>
                 ))}
@@ -584,7 +584,7 @@ const fetchAdminData = async () => {
                 >
                   <option value="" disabled>Select a Restaurant...</option>
                   {restaurants.map(rest => (
-                    <option key={rest.id} value={rest.id}>
+                    <option key={rest._id} value={rest._id}>
                       {rest.name}
                     </option>
                   ))}
@@ -639,7 +639,7 @@ const fetchAdminData = async () => {
               >
                 <option value="" disabled>Select a Restaurant to Edit...</option>
                 {restaurants.map(rest => (
-                  <option key={rest.id} value={rest.id}>
+                  <option key={rest._id} value={rest._id}>
                     {rest.name}
                   </option>
                 ))}
@@ -647,12 +647,12 @@ const fetchAdminData = async () => {
 
               {editRestId && (
                 <ul className="list-group list-group-flush">
-                  {restaurants.find(r => String(r.id) === String(editRestId))?.products?.map(product => (
+                  {restaurants.find(r => String(r._id) === String(editRestId))?.products?.map(product => (
                     <li
-                      key={product.id}
+                      key={product._id}
                       className={`list-group-item px-3 ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}
                     >
-                      {editingProductId === product.id ? (
+                      {editingProductId === product._id ? (
                         <form
                           onSubmit={handleUpdateProduct}
                           className={`p-2 border rounded shadow-sm ${isDarkMode ? 'bg-dark border-secondary' : 'bg-light text-dark'}`}
@@ -711,7 +711,7 @@ const fetchAdminData = async () => {
                           <div className="d-flex gap-2">
                             <button
                               className={`btn btn-sm ${isDarkMode ? 'btn-danger' : 'btn-outline-danger'}`}
-                              onClick={() => handleDeleteProduct(editRestId, product.id)}
+                              onClick={() => handleDeleteProduct(editRestId, product._id)}
                             >
                               ✖
                             </button>
@@ -719,7 +719,7 @@ const fetchAdminData = async () => {
                             <button
                               className={`btn btn-sm ${isDarkMode ? 'btn-primary' : 'btn-outline-primary'}`}
                               onClick={() => {
-                                setEditingProductId(product.id);
+                                setEditingProductId(product._id);
                                 setEditProductForm({
                                   name: product.name,
                                   price: product.price,
@@ -736,8 +736,8 @@ const fetchAdminData = async () => {
                   ))}
 
                   {(
-                    !restaurants.find(r => String(r.id) === String(editRestId))?.products ||
-                    restaurants.find(r => String(r.id) === String(editRestId)).products.length === 0
+                    !restaurants.find(r => String(r._id) === String(editRestId))?.products ||
+                    restaurants.find(r => String(r._id) === String(editRestId)).products.length === 0
                   ) && (
                     <div className="text-muted text-center py-2">
                       No items in this menu yet.
@@ -763,10 +763,10 @@ const fetchAdminData = async () => {
                   {pendingOrders.map(order => {
                     
                     // --- THE TRANSLATORS ---
-                    // const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
+                    // const restaurant = restaurants.find(r => String(r._id) === String(order.restaurantId));
                     // const restName = restaurant ? restaurant.name : "Unknown Restaurant";
                     
-                    // const user = users.find(u => String(u.id) === String(order.userId));
+                    // const user = users.find(u => String(u._id) === String(order.userId));
                     // const userName = user && user.name ? user.name : `User #${order.userId}`;
                     // --- THE TRANSLATORS ---
                     const restaurant = restaurants.find(r => String(r.id || r._id) === String(order.restaurantId));
@@ -790,13 +790,13 @@ const fetchAdminData = async () => {
                     const itemNames = order.items && order.items.length > 0 
                       ? order.items.map(item => {
                           if (typeof item === 'object' && item.name) return item.name;
-                          const product = restaurant?.products?.find(p => String(p.id) === String(item));
+                          const product = restaurant?.products?.find(p => String(p._id) === String(item));
                           return product ? product.name : `Item #${item}`;
                         }).join(', ')
                       : 'Custom Order';
 
                     return (
-                      <li key={order.id} className={`list-group-item d-flex justify-content-between align-items-center ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
+                      <li key={order._id} className={`list-group-item d-flex justify-content-between align-items-center ${isDarkMode ? 'bg-secondary text-white border-dark' : ''}`}>
                         <div>
                           <h6 className="fw-bold mb-1">{restName}</h6>
                           <div className="small mb-1">
@@ -807,7 +807,7 @@ const fetchAdminData = async () => {
                           </div>
                           <small className="fw-bold text-success">Total: ₪{Number(order.total).toFixed(2)}</small>
                         </div>
-                        <button onClick={() => handleMarkDelivered(order.id)} className="btn btn-sm btn-warning fw-bold text-dark shadow-sm h-100">
+                        <button onClick={() => handleMarkDelivered(order._id)} className="btn btn-sm btn-warning fw-bold text-dark shadow-sm h-100">
                           Mark Delivered ✓
                         </button>
                       </li>

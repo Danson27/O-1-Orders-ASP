@@ -65,7 +65,7 @@ function Orders({ isDarkMode }) {
             
             // --- THE LOOKUP TRANSLATOR ---
             // 1. Find the restaurant that matches the ID
-            const restaurant = restaurants.find(r => String(r.id) === String(order.restaurantId));
+            const restaurant = restaurants.find(r => String(r._id) === String(order.restaurantId));
             const restaurantName = restaurant ? restaurant.name : 'Unknown Restaurant';
 
             // 2. Find the food names based on the item IDs
@@ -78,13 +78,13 @@ function Orders({ isDarkMode }) {
                   }
                   
                   // LEGACY ERA: If it's just an ID number, try to look it up in the live menu
-                  const product = restaurant?.products?.find(p => String(p.id) === String(item));
+                  const product = restaurant?.products?.find(p => String(p._id) === String(item));
                   return product ? product.name : `Item #${item}`;
                 }).join(', ')
               : 'Custom Order';
 
             return (
-            <div className="col" key={order.id}>
+            <div className="col" key={order._id}>
               <div className={`card shadow-sm border-0 ${isDarkMode ? 'bg-dark text-white border border-secondary' : 'bg-white text-dark border-0'}`}>
               <div className="card-body p-4">
                   
@@ -106,7 +106,7 @@ function Orders({ isDarkMode }) {
                   {/* Order ID */}
                   {/* <div className="mb-4 text-muted small">
                     <span className="fw-semibold me-2">Order ID:</span>
-                    #{order.id}
+                    #{order._id}
                   </div> */}
                   
                   {/* Footer Row: Total Price */}

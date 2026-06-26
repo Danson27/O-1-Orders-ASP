@@ -358,12 +358,12 @@ export default function AdminDashboard() {
                 key={rest._id}
                 style={[
                   styles.dataRow,
-                  targetRestId === String(rest.id) && {
+                  targetRestId === String(rest._id) && {
                     borderColor: COLORS.primary,
                     borderWidth: 2
                   }
                 ]}
-                onPress={() => setTargetRestId(String(rest.id))}
+                onPress={() => setTargetRestId(String(rest._id))}
               >
                 <View style={styles.itemInfo}>
                   <Text style={styles.itemNameText}>{rest.name}</Text>

@@ -39,7 +39,7 @@ function Profile({ isDarkMode }) {
   // --- 1. Figure out which restaurants they can review ---
   const orderedRestaurantIds = [...new Set(orders.map(o => String(o.restaurantId)))];
   const eligibleRestaurants = orderedRestaurantIds
-    .map(id => restaurants.find(r => String(r.id) === id))
+    .map(id => restaurants.find(r => String(r._id) === id))
     .filter(Boolean);
 
   // --- Fetch Initial Data ---
@@ -136,11 +136,11 @@ const handleEditClick = () => {
 
   const handleSaveProfile = async () => {
     try {
-      const res = await fetch(`http://localhost:3000/api/users/${user.id}`, {
+      const res = await fetch(`http://localhost:3000/api/users/${user._id}`, {
         method: 'PATCH',
         headers: { 
           'Content-Type': 'application/json',
-          'user-id': String(user.id), // Forced string conversion to pass Dan's check
+          'user-id': String(user._id), // Forced string conversion to pass Dan's check
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(editForm)
@@ -299,7 +299,7 @@ const handleEditClick = () => {
                   >
                     <option value="" disabled>Select a restaurant...</option>
                     {eligibleRestaurants.map(rest => (
-                      <option key={rest.id} value={rest.id}>{rest.name}</option>
+                      <option key={rest._id} value={rest._id}>{rest.name}</option>
                     ))}
                   </select>
 
