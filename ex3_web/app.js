@@ -1,6 +1,11 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const connectDB = require('./src/data/db');
+
+// Connect to the database
+connectDB();
+
 
 
 const userRoutes = require('./src/routes/userRoutes');

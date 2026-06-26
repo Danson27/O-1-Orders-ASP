@@ -18,11 +18,13 @@ services:
       - "3000:3000"
     depends_on:
       - ex2_server
+      - mongo
     networks:
       - app_network
     environment:
       - EX2_HOST=ex2_server
       - EX2_PORT=8080
+      - MONGO_URI=mongodb://mongo:27017/o1orders
     volumes:
       # 1. Map your code for hot-reloading (optional)
       - ./ex3_web:/app
@@ -31,6 +33,19 @@ services:
       # 3. Specifically map the uploads folder to persist user images
       - ./ex3_web/uploads:/app/uploads
 
+  mongo:
+    image: mongo:latest
+    container_name: mongo_db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - app_network
+
 networks:
   app_network:
     driver: bridge
+
+volumes:
+  mongo_data:

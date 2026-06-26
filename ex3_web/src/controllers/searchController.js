@@ -1,39 +1,50 @@
-const db = require('../data/db');
+const Restaurant = require('../models/restaurantModels');
 
-const searchAll = (req, res) => {
-    // Grab the query and force it to lowercase for safe comparing
-    const searchTerm = req.params.query.toLowerCase();
+async function searchAll(req, res) {
+    try {
+        const { query } = req.params;
 
-    // Search Restaurants
-    const matchedRestaurants = (db.restaurants || []).filter(restaurant => {
-        // We use safe optional chaining (?) or checks just in case a restaurant is missing a description
-        const nameMatch = restaurant.name && restaurant.name.toLowerCase().includes(searchTerm);
-        const descMatch = restaurant.description && restaurant.description.toLowerCase().includes(searchTerm);
-        
-        return nameMatch || descMatch;
-    });
+        if (!query) {
+            return res.status(400).json({ error: 'Search query is required' });
+        }
 
-    // Search Products (Nested inside restaurants)
-    let matchedProducts = [];
-    
-    (db.restaurants || []).forEach(restaurant => {
-        (restaurant.products || []).forEach(product => {
-            const nameMatch = product.name && product.name.toLowerCase().includes(searchTerm);
-            const descMatch = product.description && product.description.toLowerCase().includes(searchTerm);
-            
-            if (nameMatch || descMatch) {
-                matchedProducts.push(product);
+        const regex = new RegExp(query, 'i'); // Case-insensitive search
+
+        const restaurants = await Restaurant.find({
+            $or: [
+                { name: regex },
+                { address: regex }
+            ]
+        });
+
+        const restWithProducts = await Restaurant.find({
+            'products': {
+                $elemMatch: {
+                    $or: [
+                        { name: regex },
+                        { description: regex }
+                    ]
+                }
             }
         });
-    });
 
-    // send back a clean, organized payload
-    return res.status(200).json({
-        restaurants: matchedRestaurants,
-        products: matchedProducts
-    });
-};
+        let matchedRestaurants = [...restaurants];
+        let matchedProducts = [];
+        restaurantWithProducts.forEach(rest => {
+            const filtered = rest.products.filter(p =>
+                (p.name && regex.test(p.name)) ||
+                (p.description && regex.test(p.description))
+            );
+            matchedProducts.push(...filtered);
+        });
+    } catch (error) {
+        console.error("Error during search:", error);
+        res.status(500).json({ error: 'Internal server error' });
+
+    }
+}
 
 module.exports = {
     searchAll
-};
+};  
+
