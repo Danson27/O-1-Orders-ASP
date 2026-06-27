@@ -257,7 +257,7 @@ export default function AdminDashboard() {
   }
 
   const selectedRestaurant = restaurants.find(
-    restaurant => String(restaurant.id) === String(targetRestId)
+    restaurant => String(restaurant._id) === String(targetRestId)
   );
 
   return (
@@ -355,15 +355,15 @@ export default function AdminDashboard() {
           ) : (
             restaurants.map(rest => (
               <TouchableOpacity
-                key={rest.id}
+                key={rest._id}
                 style={[
                   styles.dataRow,
-                  targetRestId === String(rest.id) && {
+                  targetRestId === String(rest._id) && {
                     borderColor: COLORS.primary,
                     borderWidth: 2
                   }
                 ]}
-                onPress={() => setTargetRestId(String(rest.id))}
+                onPress={() => setTargetRestId(String(rest._id))}
               >
                 <View style={styles.itemInfo}>
                   <Text style={styles.itemNameText}>{rest.name}</Text>
