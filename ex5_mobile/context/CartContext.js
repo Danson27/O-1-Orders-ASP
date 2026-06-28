@@ -10,7 +10,7 @@ export const CartProvider = ({ children }) => {
   const addToCart = (product, restaurant) => {
     setCart((currentCart) => {
       // Check if item is already in cart
-      const existingItem = currentCart.find(item => item._id === product.id);
+      const existingItem = currentCart.find(item => item._id === product._id);
       
       if (existingItem) {
         // If it exists, just increase the quantity

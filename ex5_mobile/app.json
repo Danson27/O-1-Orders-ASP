@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "ex5_mobile",
-    "slug": "ex5_mobile",
+    "name": "O(1) Orders Mobile",
+    "slug": "O_1_Orders_Mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -22,7 +22,15 @@
     },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0D2E57"
+        }
+      ]
     ]
   }
 }

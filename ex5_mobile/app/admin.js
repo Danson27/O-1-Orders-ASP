@@ -434,7 +434,7 @@ export default function AdminDashboard() {
 
                 {item.products && item.products.length > 0 ? (
                   item.products.map(product => (
-                    <Text key={product.id} style={styles.itemAddressText}>
+                    <Text key={product._id} style={styles.itemAddressText}>
                       • {product.name} - ₪{product.price}
                     </Text>
                   ))

@@ -69,7 +69,7 @@ function RestaurantMenu({ isDarkMode, addToCart }) {
         
         <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
           {restaurant.products.map(product => (
-            <div className="col" key={product.id}>
+            <div className="col" key={product._id}>
               <FoodItemCard 
                 name={product.name}
                 description={product.description}

@@ -38,8 +38,8 @@ function Home({ isDarkMode, searchQuery }) {
 
       <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
         {processedRestaurants.map((restaurant) => (
-          <div className="col" key={restaurant.id}>
-            <Link to={`/restaurant/${restaurant.id}`} className="text-decoration-none">
+          <div className="col" key={restaurant._id}>
+            <Link to={`/restaurant/${restaurant._id}`} className="text-decoration-none">
               <RestaurantCard
                 name={restaurant.name}
                 address={restaurant.address}

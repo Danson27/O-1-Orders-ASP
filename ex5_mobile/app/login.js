@@ -49,8 +49,7 @@ export default function Login() {
       // Later you can save token/user here
       // Example:
       // await AsyncStorage.setItem('token', data.token);
-    const userId = data.userId || data.user?.id;
-    
+const userId = data.userId || data.user?.id || data.user?._id;    
     if (!userId) {
       Alert.alert('Login failed', 'User id was not returned from server');
       return;
