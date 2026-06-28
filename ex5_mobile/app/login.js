@@ -100,7 +100,6 @@ const userId = data.userId || data.user?.id || data.user?._id;
         <Text style={styles.label}>Username</Text>
         <TextInput
           style={styles.input}
-          placeholder="dan"
           placeholderTextColor={COLORS.textMuted}
           autoCapitalize="none"
           value={username}

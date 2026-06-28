@@ -155,6 +155,10 @@ export default function Register() {
       Alert.alert('Server error', 'Could not connect to the server');
     }
   };
+  // Reusable helper style to keep JSX clean
+  const helperTextStyle = { fontSize: 12, color: COLORS.textMuted, marginTop: 4, marginBottom: 8 };
+  const errorTextStyle = { color: 'red', fontSize: 12, marginTop: 4, marginBottom: 8 };
+
 
   return (
     <KeyboardAvoidingView
@@ -171,23 +175,26 @@ export default function Register() {
           <Text style={styles.label}>Username</Text>
           <TextInput
             style={styles.input}
-            placeholder="dan123"
+            placeholder="Ex: dan123"
             placeholderTextColor={COLORS.textMuted}
             autoCapitalize="none"
             value={formData.username}
             onChangeText={value => updateField('username', value)}
           />
-          {errors.username ? <Text style={{ color: 'red' }}>{errors.username}</Text> : null}
-
+          {errors.username ? (
+          <Text style={{ errorTextStyle }}>{errors.username}</Text>
+          ) : (
+            <Text style={{ helperTextStyle }}> Must be lowercase letters and numbers only</Text>
+          )}
           <Text style={styles.label}>Name</Text>
           <TextInput
             style={styles.input}
-            placeholder="Dan Cohen"
+            placeholder="Ex: Dan Cohen"
             placeholderTextColor={COLORS.textMuted}
             value={formData.name}
             onChangeText={value => updateField('name', value)}
           />
-          {errors.name ? <Text style={{ color: 'red' }}>{errors.name}</Text> : null}
+          {errors.name ? <Text style={{ errorTextStyle }}>{errors.name}</Text> : null}
 
           <Text style={styles.label}>Password</Text>
           <TextInput
@@ -198,7 +205,11 @@ export default function Register() {
             value={formData.password}
             onChangeText={value => updateField('password', value)}
           />
-          {errors.password ? <Text style={{ color: 'red' }}>{errors.password}</Text> : null}
+          {errors.password ? (
+            <Text style={{ errorTextStyle }}>{errors.password}</Text>
+          ) : (
+            <Text style={{ helperTextStyle }}> Must be at least 8 characters and include at least one letter and a number</Text>
+          ) }
 
           <Text style={styles.label}>Confirm Password</Text>
           <TextInput
@@ -211,10 +222,10 @@ export default function Register() {
           />
           {errors.passwordConfirm ? <Text style={{ color: 'red' }}>{errors.passwordConfirm}</Text> : null}
 
-          <Text style={styles.label}>Phone</Text>
+          <Text style={styles.label}>Phone Number</Text>
           <TextInput
             style={styles.input}
-            placeholder="0501234567"
+            // placeholder="0501234567"
             placeholderTextColor={COLORS.textMuted}
             keyboardType="phone-pad"
             value={formData.phone}
@@ -225,7 +236,7 @@ export default function Register() {
           <Text style={styles.label}>Address</Text>
           <TextInput
             style={styles.input}
-            placeholder="Tel Aviv"
+            placeholder="Ex: Foo Street 123, Tel Aviv"
             placeholderTextColor={COLORS.textMuted}
             value={formData.address}
             onChangeText={value => updateField('address', value)}
@@ -235,24 +246,32 @@ export default function Register() {
           <Text style={styles.label}>Latitude</Text>
           <TextInput
             style={styles.input}
-            placeholder="32.0853"
+            placeholder="Ex: 32.0853"
             placeholderTextColor={COLORS.textMuted}
             keyboardType="numeric"
             value={formData.latitude}
             onChangeText={value => updateField('latitude', value)}
           />
-          {errors.latitude ? <Text style={{ color: 'red' }}>{errors.latitude}</Text> : null}
+          {errors.latitude ? (
+            <Text style={errorTextStyle}>{errors.latitude}</Text>
+          ) : (
+            <Text style={helperTextStyle}>Must be between -90 and 90.</Text>
+          )}
 
           <Text style={styles.label}>Longitude</Text>
           <TextInput
             style={styles.input}
-            placeholder="34.7818"
+            placeholder="Ex: 34.7818"
             placeholderTextColor={COLORS.textMuted}
             keyboardType="numeric"
             value={formData.longitude}
             onChangeText={value => updateField('longitude', value)}
           />
-          {errors.longitude ? <Text style={{ color: 'red' }}>{errors.longitude}</Text> : null}
+          {errors.longitude ? (
+            <Text style={errorTextStyle}>{errors.longitude}</Text>
+          ) : (
+            <Text style={helperTextStyle}>Must be between -180 and 180.</Text>
+          )}
 
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 15 }}>
             <Switch

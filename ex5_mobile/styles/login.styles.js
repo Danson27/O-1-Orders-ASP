@@ -2,6 +2,18 @@ import { StyleSheet } from 'react-native';
 import { COLORS, SPACING, FONTS } from './Theme';
 
 export const styles = StyleSheet.create({
+    helperTextStyle: { 
+    fontSize: 12, 
+    color: COLORS.textMuted, 
+    marginTop: 4, 
+    marginBottom: 8 
+  },
+  errorTextStyle: { 
+    fontSize: 12, 
+    color: 'red',
+    marginTop: 4, 
+    marginBottom: 8 
+  },
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
