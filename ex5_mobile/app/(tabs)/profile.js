@@ -104,15 +104,13 @@ export default function Profile() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>My Account</Text>
 
-        <TouchableOpacity style={styles.menuItem}>
+        <View style={styles.menuItem}>
           <Text style={styles.menuItemText}>📞 {user.phone || 'No phone'}</Text>
-          <Text style={styles.chevron}>›</Text>
-        </TouchableOpacity>
+        </View>
 
-        <TouchableOpacity style={styles.menuItem}>
+        <View style={styles.menuItem}>
           <Text style={styles.menuItemText}>📍 {user.address || 'No address'}</Text>
-          <Text style={styles.chevron}>›</Text>
-        </TouchableOpacity>
+        </View>
 
         <TouchableOpacity style={styles.menuItem}>
           <Text style={styles.menuItemText}>🍔 Order History</Text>
