@@ -96,7 +96,7 @@ export default function Profile() {
 
         <View style={styles.badge}>
           <Text style={styles.badgeText}>
-            {user.role === 'admin' ? 'Computer Science Admin' : 'Customer'}
+            {user.role === 'admin' ? 'Admin' : 'Customer'}
           </Text>
         </View>
       </View>

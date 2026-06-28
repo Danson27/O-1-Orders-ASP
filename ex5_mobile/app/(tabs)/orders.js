@@ -13,7 +13,7 @@ export default function Orders() {
     // Simulate a successful checkout
     Alert.alert(
       'Order Placed! 🎉', 
-      'Your order has been processed in O(1) time. Dan\'s backend would normally handle this!',
+      'Your order has been processed in O(1) time!',
       [{ text: 'Awesome', onPress: () => clearCart() }] // Clear the cart when they click Awesome
     );
   };
