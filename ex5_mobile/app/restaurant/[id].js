@@ -1,5 +1,5 @@
 import { View, Text, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useRestaurantMenu } from '../../hooks/useRestaurantMenu';
 import { useCart } from '../../context/CartContext';
 import { styles } from '../../styles/id.styles';
@@ -26,13 +26,20 @@ export default function RestaurantMenu() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-        <Text style={styles.backText}>← Back</Text>
-      </TouchableOpacity>
+      {/* Dynamically set the header title! 
+        This tells Expo Router to override the default "restaurant/[id]" 
+        with the actual name once the data loads. 
+      */}
+      <Stack.Screen 
+        options={{ 
+          title: restaurant?.name || 'Restaurant Details',
+          headerTitleAlign: 'center', // Optional: centers the title
+        }} 
+      />
 
       <View style={styles.header}>
-        <Text style={styles.title}>{restaurant?.name}</Text>
-        <Text style={styles.subtitle}>⭐ {restaurant?.averageRating} • {restaurant?.address}</Text>
+        {/* <Text style={styles.title}>{restaurant?.name}</Text> */}
+        <Text style={styles.subtitle}>⭐ {restaurant?.averageRating} • 📍 {restaurant?.address}</Text>
       </View>
 
       <FlatList

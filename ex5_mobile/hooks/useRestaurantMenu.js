@@ -40,7 +40,12 @@ export const useRestaurantMenu = (id) => {
         return;
       }
 
-      setRestaurant(restaurantData);
+      const actualRestaurantObj = 
+        restaurantData.restaurant || 
+        restaurantData.data || 
+        (Array.isArray(restaurantData) ? restaurantData[0] : restaurantData);
+
+      setRestaurant(actualRestaurantObj);
 
       const productsResponse = await fetch(
         `${API_BASE}/api/restaurants/${id}/products`,
