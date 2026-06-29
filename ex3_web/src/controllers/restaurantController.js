@@ -109,7 +109,8 @@ async function createRestaurant(req, res) {
             longitude: Number(longitude),
             averageRating: Number(averageRating) || 0,
             reviews: Number(reviews) || 0,
-            isKosher: isKosher === true || isKosher === 'true'
+            isKosher: isKosher === true || isKosher === 'true',
+            ownerId: String(userId)
             // Notice we omit 'products: []' because Mongoose automatically 
             // creates empty arrays for sub-documents defined in the Schema!
         };

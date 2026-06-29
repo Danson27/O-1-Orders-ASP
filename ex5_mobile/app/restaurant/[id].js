@@ -33,7 +33,10 @@ export default function RestaurantMenu() {
       <Stack.Screen 
         options={{ 
           title: restaurant?.name || 'Restaurant Details',
-          headerTitleAlign: 'center', // Optional: centers the title
+          headerTitleAlign: 'center',
+          headerBackTitle: 'Back',
+          headerStyle: { backgroundColor: COLORS.background },
+          headerTitleStyle: { color: COLORS.text, fontSize: 20, fontWeight: 'bold' },
         }} 
       />
 
