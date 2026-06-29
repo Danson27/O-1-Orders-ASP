@@ -8,12 +8,13 @@ import {
   Platform,
   Alert,
   ScrollView,
-  Switch
+  Switch,
+  Image
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { styles } from '../styles/login.styles';
 import { COLORS } from '../styles/Theme';
-
 import { API_BASE } from '../config/api';
 
 export default function Register() {
@@ -28,9 +29,11 @@ export default function Register() {
     address: '',
     latitude: '',
     longitude: '',
+    profilePic: null,
     role: 'customer'
   });
 
+  const [useDefaultPic, setUseDefaultPic] = useState(false);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -45,6 +48,41 @@ export default function Register() {
         ...prev,
         [field]: null
       }));
+    }
+  };
+
+  const pickImage = async () => {
+    const permissionResult =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!permissionResult.granted) {
+      Alert.alert('Permission required', 'Please allow access to your photos');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8
+    });
+
+    if (!result.canceled) {
+      const selectedImage = result.assets[0];
+
+      setFormData(prev => ({
+        ...prev,
+        profilePic: selectedImage
+      }));
+
+      setUseDefaultPic(false);
+
+      if (errors.profilePic) {
+        setErrors(prev => ({
+          ...prev,
+          profilePic: null
+        }));
+      }
     }
   };
 
@@ -64,11 +102,17 @@ export default function Register() {
     if (!formData.password) {
       newErrors.password = 'Password is required';
     } else if (!passwordRegex.test(formData.password)) {
-      newErrors.password = 'Password must be at least 8 characters and include a letter and a number';
+      newErrors.password =
+        'Password must be at least 8 characters and include a letter and a number';
     }
 
     if (formData.password !== formData.passwordConfirm) {
       newErrors.passwordConfirm = 'Passwords do not match';
+    }
+
+    if (!useDefaultPic && !formData.profilePic) {
+      newErrors.profilePic =
+        'Please choose a profile picture or use the default option';
     }
 
     if (!formData.name.trim()) {
@@ -120,24 +164,41 @@ export default function Register() {
     setIsSubmitting(true);
 
     try {
+      const submitData = new FormData();
+
+      submitData.append('username', formData.username);
+      submitData.append('password', formData.password);
+      submitData.append('name', formData.name);
+      submitData.append('phone', formData.phone);
+      submitData.append('address', formData.address);
+      submitData.append('latitude', String(formData.latitude));
+      submitData.append('longitude', String(formData.longitude));
+      submitData.append('role', formData.role);
+
+      if (!useDefaultPic && formData.profilePic) {
+        submitData.append('profilePic', {
+          uri: formData.profilePic.uri,
+          name: formData.profilePic.fileName || 'profile.jpg',
+          type: formData.profilePic.mimeType || 'image/jpeg'
+        });
+      }
+
       const response = await fetch(`${API_BASE}/api/users`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          username: formData.username,
-          password: formData.password,
-          name: formData.name,
-          phone: formData.phone,
-          address: formData.address,
-          latitude: Number(formData.latitude),
-          longitude: Number(formData.longitude),
-          role: formData.role
-        })
+        body: submitData
       });
 
-      const data = await response.json();
+      const text = await response.text();
+
+      console.log('Register status:', response.status);
+      console.log('Register response text:', text);
+      
+      let data = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch (parseError) {
+        console.log('Response is not JSON:', parseError);
+      }
 
       if (!response.ok) {
         Alert.alert('Registration failed', data.error || 'Please try again');
@@ -152,13 +213,22 @@ export default function Register() {
     } catch (error) {
       console.log('Register error:', error);
       setIsSubmitting(false);
-      Alert.alert('Server error', 'Could not connect to the server');
-    }
+      Alert.alert('Server error', error.message || 'Could not connect to the server');    }
   };
-  // Reusable helper style to keep JSX clean
-  const helperTextStyle = { fontSize: 12, color: COLORS.textMuted, marginTop: 4, marginBottom: 8 };
-  const errorTextStyle = { color: 'red', fontSize: 12, marginTop: 4, marginBottom: 8 };
 
+  const helperTextStyle = {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 4,
+    marginBottom: 8
+  };
+
+  const errorTextStyle = {
+    color: 'red',
+    fontSize: 12,
+    marginTop: 4,
+    marginBottom: 8
+  };
 
   return (
     <KeyboardAvoidingView
@@ -182,10 +252,13 @@ export default function Register() {
             onChangeText={value => updateField('username', value)}
           />
           {errors.username ? (
-          <Text style={{ errorTextStyle }}>{errors.username}</Text>
+            <Text style={errorTextStyle}>{errors.username}</Text>
           ) : (
-            <Text style={{ helperTextStyle }}> Must be lowercase letters and numbers only</Text>
+            <Text style={helperTextStyle}>
+              Must be lowercase letters and numbers only
+            </Text>
           )}
+
           <Text style={styles.label}>Name</Text>
           <TextInput
             style={styles.input}
@@ -194,7 +267,9 @@ export default function Register() {
             value={formData.name}
             onChangeText={value => updateField('name', value)}
           />
-          {errors.name ? <Text style={{ errorTextStyle }}>{errors.name}</Text> : null}
+          {errors.name ? (
+            <Text style={errorTextStyle}>{errors.name}</Text>
+          ) : null}
 
           <Text style={styles.label}>Password</Text>
           <TextInput
@@ -206,10 +281,12 @@ export default function Register() {
             onChangeText={value => updateField('password', value)}
           />
           {errors.password ? (
-            <Text style={{ errorTextStyle }}>{errors.password}</Text>
+            <Text style={errorTextStyle}>{errors.password}</Text>
           ) : (
-            <Text style={{ helperTextStyle }}> Must be at least 8 characters and include at least one letter and a number</Text>
-          ) }
+            <Text style={helperTextStyle}>
+              Must be at least 8 characters and include at least one letter and a number
+            </Text>
+          )}
 
           <Text style={styles.label}>Confirm Password</Text>
           <TextInput
@@ -220,18 +297,21 @@ export default function Register() {
             value={formData.passwordConfirm}
             onChangeText={value => updateField('passwordConfirm', value)}
           />
-          {errors.passwordConfirm ? <Text style={{ color: 'red' }}>{errors.passwordConfirm}</Text> : null}
+          {errors.passwordConfirm ? (
+            <Text style={errorTextStyle}>{errors.passwordConfirm}</Text>
+          ) : null}
 
           <Text style={styles.label}>Phone Number</Text>
           <TextInput
             style={styles.input}
-            // placeholder="0501234567"
             placeholderTextColor={COLORS.textMuted}
             keyboardType="phone-pad"
             value={formData.phone}
             onChangeText={value => updateField('phone', value)}
           />
-          {errors.phone ? <Text style={{ color: 'red' }}>{errors.phone}</Text> : null}
+          {errors.phone ? (
+            <Text style={errorTextStyle}>{errors.phone}</Text>
+          ) : null}
 
           <Text style={styles.label}>Address</Text>
           <TextInput
@@ -241,7 +321,9 @@ export default function Register() {
             value={formData.address}
             onChangeText={value => updateField('address', value)}
           />
-          {errors.address ? <Text style={{ color: 'red' }}>{errors.address}</Text> : null}
+          {errors.address ? (
+            <Text style={errorTextStyle}>{errors.address}</Text>
+          ) : null}
 
           <Text style={styles.label}>Latitude</Text>
           <TextInput
@@ -283,6 +365,66 @@ export default function Register() {
             <Text style={[styles.label, { marginLeft: 10 }]}>
               Register as Admin
             </Text>
+          </View>
+
+          <View style={{ marginTop: 20 }}>
+            <Text style={styles.label}>Profile Picture</Text>
+
+            {formData.profilePic && !useDefaultPic ? (
+              <Image
+                source={{ uri: formData.profilePic.uri }}
+                style={{
+                  width: 100,
+                  height: 100,
+                  borderRadius: 50,
+                  alignSelf: 'center',
+                  marginBottom: 10
+                }}
+              />
+            ) : (
+              <View
+                style={{
+                  width: 100,
+                  height: 100,
+                  borderRadius: 50,
+                  backgroundColor: COLORS.primary,
+                  alignSelf: 'center',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 10
+                }}
+              >
+                <Text style={{ color: 'white', fontSize: 32 }}>👤</Text>
+              </View>
+            )}
+
+            <TouchableOpacity style={styles.loginButton} onPress={pickImage}>
+              <Text style={styles.loginButtonText}>Choose Picture</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={{ marginTop: 10, alignItems: 'center' }}
+              onPress={() => {
+                setUseDefaultPic(true);
+                setFormData(prev => ({
+                  ...prev,
+                  profilePic: null
+                }));
+
+                if (errors.profilePic) {
+                  setErrors(prev => ({
+                    ...prev,
+                    profilePic: null
+                  }));
+                }
+              }}
+            >
+              <Text style={styles.registerText}>Use Default Picture</Text>
+            </TouchableOpacity>
+
+            {errors.profilePic ? (
+              <Text style={errorTextStyle}>{errors.profilePic}</Text>
+            ) : null}
           </View>
 
           <TouchableOpacity

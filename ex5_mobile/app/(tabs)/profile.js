@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Image
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { styles } from '../../styles/profile.styles';
@@ -40,6 +47,7 @@ export default function Profile() {
       }
 
       setUser(data);
+      await AsyncStorage.setItem('user', JSON.stringify(data));
     } catch (error) {
       console.log('Profile error:', error);
     } finally {
@@ -55,6 +63,20 @@ export default function Profile() {
     router.replace('/login');
   };
 
+  const getProfilePicUri = () => {
+    if (!user?.profilePic) {
+      return null;
+    }
+
+    const fixedPath = user.profilePic.replace(/\\/g, '/');
+
+    if (fixedPath.startsWith('http')) {
+      return fixedPath;
+    }
+
+    return `${API_BASE}/${fixedPath}`;
+  };
+
   if (isLoading) {
     return (
       <View style={styles.container}>
@@ -68,6 +90,7 @@ export default function Profile() {
     return (
       <View style={styles.container}>
         <Text>Error loading profile.</Text>
+
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <Text style={styles.logoutText}>Return to Login</Text>
         </TouchableOpacity>
@@ -84,11 +107,24 @@ export default function Profile() {
         .slice(0, 2)
     : 'U';
 
+  const profilePicUri = getProfilePicUri();
+
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
         <View style={styles.avatarPlaceholder}>
-          <Text style={styles.avatarText}>{initials}</Text>
+          {profilePicUri ? (
+            <Image
+              source={{ uri: profilePicUri }}
+              style={{
+                width: '100%',
+                height: '100%',
+                borderRadius: 60
+              }}
+            />
+          ) : (
+            <Text style={styles.avatarText}>{initials}</Text>
+          )}
         </View>
 
         <Text style={styles.userName}>{user.name}</Text>
@@ -96,7 +132,7 @@ export default function Profile() {
 
         <View style={styles.badge}>
           <Text style={styles.badgeText}>
-            {user.role === 'admin' ? 'Admin' : 'Customer'}
+            {user.role === 'admin' ? 'Computer Science Admin' : 'Customer'}
           </Text>
         </View>
       </View>
@@ -104,15 +140,20 @@ export default function Profile() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>My Account</Text>
 
-        <View style={styles.menuItem}>
+        <TouchableOpacity style={styles.menuItem}>
           <Text style={styles.menuItemText}>📞 {user.phone || 'No phone'}</Text>
-        </View>
-
-        <View style={styles.menuItem}>
-          <Text style={styles.menuItemText}>📍 {user.address || 'No address'}</Text>
-        </View>
+          <Text style={styles.chevron}>›</Text>
+        </TouchableOpacity>
 
         <TouchableOpacity style={styles.menuItem}>
+          <Text style={styles.menuItemText}>📍 {user.address || 'No address'}</Text>
+          <Text style={styles.chevron}>›</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => router.push('/orders')}
+        >
           <Text style={styles.menuItemText}>🍔 Order History</Text>
           <Text style={styles.chevron}>›</Text>
         </TouchableOpacity>
