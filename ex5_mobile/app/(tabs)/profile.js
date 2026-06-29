@@ -112,7 +112,11 @@ export default function Profile() {
           <Text style={styles.menuItemText}>📍 {user.address || 'No address'}</Text>
         </View>
 
-        <TouchableOpacity style={styles.menuItem}>
+        {/* Replace your current Order History button with this: */}
+        <TouchableOpacity 
+          style={styles.menuItem}
+          onPress={() => router.push('/history')}
+        >
           <Text style={styles.menuItemText}>🍔 Order History</Text>
           <Text style={styles.chevron}>›</Text>
         </TouchableOpacity>

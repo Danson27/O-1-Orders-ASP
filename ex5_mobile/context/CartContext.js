@@ -9,11 +9,10 @@ export const CartProvider = ({ children }) => {
 
   const addToCart = (product, restaurant) => {
     setCart((currentCart) => {
-      // Check if item is already in cart
+      // Check if item is already in cart using the correct MongoDB _id
       const existingItem = currentCart.find(item => item._id === product._id);
       
       if (existingItem) {
-        // If it exists, just increase the quantity
         return currentCart.map(item => 
           item._id === product._id 
             ? { ...item, quantity: item.quantity + 1 } 
@@ -21,8 +20,13 @@ export const CartProvider = ({ children }) => {
         );
       }
       
-      // If it's new, add it with quantity 1 (and attach the restaurant name so we know where it's from)
-      return [...currentCart, { ...product, quantity: 1, restaurantName: restaurant.name }];
+      // If it's new, add it with the restaurantId attached!
+      return [...currentCart, { 
+        ...product, 
+        quantity: 1, 
+        restaurantName: restaurant.name, 
+        restaurantId: restaurant._id // <-- This is what was missing!
+      }];
     });
   };
 

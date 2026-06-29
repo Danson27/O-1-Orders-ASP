@@ -86,11 +86,16 @@ const updateOrder = async (req, res) => {
         const id = req.params.id;
         const updatedFields = req.body;
 
+        // Fetch the user to check if they are an admin
+        const currentUser = await User.findById(userId);
         const existingOrder = await Order.findById(id);
 
-        // Security Check: Does it exist? Does it belong to this user?
-        if (!existingOrder || existingOrder.userId.toString() !== String(userId)) {
-            return res.status(404).json({ error: 'Order not found' });
+        // Security Check: Does it exist? Does it belong to this user OR are they an admin?
+        const isOwner = existingOrder && existingOrder.userId.toString() === String(userId);
+        const isAdmin = currentUser && currentUser.role === 'admin';
+
+        if (!existingOrder || (!isOwner && !isAdmin)) {
+            return res.status(404).json({ error: 'Order not found or unauthorized' });
         }
 
         const updatedOrder = await Order.findByIdAndUpdate(id, updatedFields, { new: true });

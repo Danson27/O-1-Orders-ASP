@@ -14,6 +14,7 @@ const restaurantSchema = new mongoose.Schema({
   averageRating: { type: Number, default: 0 },
   isKosher: { type: Boolean, default: false },
   reviews: { type: Number, default: 0 },
+  ownerId: { type: String, required: false },
   products: [productSchema] 
 });
 
