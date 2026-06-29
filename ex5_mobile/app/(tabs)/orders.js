@@ -1,24 +1,68 @@
 import { View, Text, FlatList, TouchableOpacity, Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCart } from '../../context/CartContext';
 import { styles } from '../../styles/orders.styles';
+import { API_BASE } from '../../config/api';
 
 export default function Orders() {
-  // Grab the cart data and the clearCart function from our global engine
   const { cart, clearCart } = useCart();
 
-  // Calculate the total price in O(N) time where N is cart items
   const totalAmount = cart.reduce((total, item) => total + (item.price * item.quantity), 0);
 
-  const handleCheckout = () => {
-    // Simulate a successful checkout
-    Alert.alert(
-      'Order Placed! 🎉', 
-      'Your order has been processed in O(1) time!',
-      [{ text: 'Awesome', onPress: () => clearCart() }] // Clear the cart when they click Awesome
-    );
+  const getAuthData = async () => {
+    const token = await AsyncStorage.getItem('token');
+    const userId = await AsyncStorage.getItem('userId');
+    return { token, userId };
   };
 
-  // If the cart is empty, show a nice empty state
+  const handleCheckout = async () => {
+    if (cart.length === 0) return;
+
+    // Grab the restaurantId from the first item
+    const currentRestaurantId = cart[0].restaurantId; 
+
+    if (!currentRestaurantId) {
+      Alert.alert('Error', 'Missing restaurant ID in cart.');
+      return;
+    }
+
+    try {
+      const { token, userId } = await getAuthData();
+
+      const payload = {
+        restaurantId: currentRestaurantId,
+        items: cart.map(item => String(item._id)), // Send array of string IDs
+        total: totalAmount
+      };
+
+      const response = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'user-id': String(userId)
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        Alert.alert('Checkout Failed', 'Something went wrong on the server');
+        return;
+      }
+
+      Alert.alert(
+        'Order Placed! 🎉', 
+        'Your order is pending. Check your Order History in the Profile tab!',
+        [{ text: 'Awesome', onPress: () => clearCart() }]
+      );
+
+    } catch (error) {
+      Alert.alert('Server error', 'Could not connect to the server');
+    }
+  };
+
+  // The Orders tab is just the Active Cart. If empty, it stays empty.
+  // The user goes to Profile -> Order History to see past orders.
   if (cart.length === 0) {
     return (
       <View style={[styles.container, styles.centerContent]}>
@@ -29,7 +73,6 @@ export default function Orders() {
     );
   }
 
-  // If we have items, render the checkout list
   return (
     <View style={styles.container}>
       <Text style={styles.headerTitle}>Your Cart</Text>
@@ -52,7 +95,6 @@ export default function Orders() {
         )}
       />
 
-      {/* Checkout Footer */}
       <View style={styles.footer}>
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total:</Text>
