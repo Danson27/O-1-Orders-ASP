@@ -1,4 +1,4 @@
-<img width="508" height="1180" alt="15" src="https://github.com/user-attachments/assets/1a57a6a1-b873-4c35-83b2-b19db89fbb7b" /><img width="710" height="1630" alt="14" src="https://github.com/user-attachments/assets/c1ecf598-a623-48e3-a6ba-2cdf516ba2c7" /><img width="710" height="1630" alt="13" src="https://github.com/user-attachments/assets/6b204644-b1a4-4668-a152-2a516830dfc6" /># Getting Started with O(1) Orders
+# Getting Started with O(1) Orders
 
 Welcome to **O(1) Orders**! This project, developed by Eli, Liran, and Dan, utilizes a robust containerized architecture to streamline your development experience. Follow the steps below to set up your local environment, launch the backend, and run the mobile application.
 
