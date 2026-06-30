@@ -29,3 +29,17 @@ Once the emulator is running, start the development server:
 * Navigate to the mobile directory: `cd ex5_mobile`.
 * Start the Expo development server: `npx expo start`.
 * Press **'a'** in the terminal to launch the app on your Android emulator.
+
+
+
+
+Now, youre in. from here, i will show how to use the app using screenshots and descriptions:
+
+Register A New Account:
+<img width="616" height="1420" alt="01" src="https://github.com/user-attachments/assets/a3f0cd54-7c2d-410c-9c31-27f0f454afc7" />
+
+
+
+
+
+
