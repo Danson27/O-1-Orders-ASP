@@ -95,7 +95,7 @@ Now, youre in. from here, i will show how to use the app using screenshots and d
 
 <img width="300" alt="20" src="https://github.com/user-attachments/assets/0e14adaf-a832-4121-9d97-1d00400b35de" />
 
-<img width="381" height="875" alt="21" src="https://github.com/user-attachments/assets/3607b3cd-a6af-4f9b-851b-eb7e2cdccc9f" />
+<img width="300" alt="21" src="https://github.com/user-attachments/assets/3607b3cd-a6af-4f9b-851b-eb7e2cdccc9f" />
 
 **Delete Restaurants & Products**
 
