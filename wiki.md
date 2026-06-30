@@ -1,4 +1,4 @@
-# Getting Started with O(1) Orders
+<img width="508" height="1180" alt="15" src="https://github.com/user-attachments/assets/1a57a6a1-b873-4c35-83b2-b19db89fbb7b" /><img width="710" height="1630" alt="14" src="https://github.com/user-attachments/assets/c1ecf598-a623-48e3-a6ba-2cdf516ba2c7" /><img width="710" height="1630" alt="13" src="https://github.com/user-attachments/assets/6b204644-b1a4-4668-a152-2a516830dfc6" /># Getting Started with O(1) Orders
 
 Welcome to **O(1) Orders**! This project, developed by Eli, Liran, and Dan, utilizes a robust containerized architecture to streamline your development experience. Follow the steps below to set up your local environment, launch the backend, and run the mobile application.
 
@@ -64,6 +64,48 @@ Now, youre in. from here, i will show how to use the app using screenshots and d
 <img width="300" alt="09" src="https://github.com/user-attachments/assets/3fa42a37-27c2-45b6-84ef-d8b681f709f1" />
 
 <img width="300" alt="10" src="https://github.com/user-attachments/assets/cf965520-a296-40be-b790-b52c99b6a3e1" />
+
+**Edit the Restaurant & Product:**
+
+<img width="300" alt="12" src="https://github.com/user-attachments/assets/a2840adb-1a6e-43bf-9b4e-7be76a616a14" />
+
+<img width="300" alt="11" src="https://github.com/user-attachments/assets/cc74be4e-d1cd-4b90-84c7-440df7d57ec6" />
+
+<img width="300" alt="13" src="https://github.com/user-attachments/assets/4ec52760-1a71-44f7-ad40-d6d68bf1ab28" />
+
+**Place an Order:**
+
+<img width="300" alt="14" src="https://github.com/user-attachments/assets/8adf6512-ad01-4af8-ae0c-8b04d795ee97" />
+
+<img width="300" alt="15" src="https://github.com/user-attachments/assets/5cad2b4b-54fd-439b-b311-e727e53ff2f6" />
+
+<img width="300" alt="16" src="https://github.com/user-attachments/assets/7a4e7da8-72d4-4fba-9e39-175ff7efee84" />
+
+<img width="300" alt="17" src="https://github.com/user-attachments/assets/f9fb97c3-cae5-4cce-ab3f-48034d2288ad" />
+
+
+**As Admin of the Restaurant, Accept the Order, and Mark the Status as Delivered:**
+
+<img width="300" alt="18" src="https://github.com/user-attachments/assets/cbb0a0ce-0788-414b-9673-0e35391ca28a" />
+
+<img width="300" alt="19" src="https://github.com/user-attachments/assets/f3e6e805-bd45-42c2-810e-0f08d4c344ab" />
+
+
+**Delete Order:**
+
+<img width="300" alt="20" src="https://github.com/user-attachments/assets/0e14adaf-a832-4121-9d97-1d00400b35de" />
+
+<img width="381" height="875" alt="21" src="https://github.com/user-attachments/assets/3607b3cd-a6af-4f9b-851b-eb7e2cdccc9f" />
+
+**Delete Restaurants & Products**
+
+<img width="300" alt="23" src="https://github.com/user-attachments/assets/2f7138fd-6ffd-46f2-90e8-41da6ce2183c" />
+
+<img width="300" alt="24" src="https://github.com/user-attachments/assets/90ed47b1-0ccd-4470-9cd2-8179d31590a4" />
+
+<img width="300" alt="25" src="https://github.com/user-attachments/assets/0af276d9-fcee-4a57-a91d-5a02f77f48d1" />
+
+
 
 
 
