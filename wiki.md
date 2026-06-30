@@ -47,11 +47,23 @@ Now, youre in. from here, i will show how to use the app using screenshots and d
 
 <img width="300" alt="06" src="https://github.com/user-attachments/assets/c44c30cf-42e8-489d-8623-a88d77ca7b8c" />
 
-**Log in**
+**Log in:**
 
 <img width="300" alt="22" src="https://github.com/user-attachments/assets/0ae3dbb1-82a9-4313-8045-8aa3cf73a369" />
 
+**User Dashboard:**
 
+<img width="300" alt="07" src="https://github.com/user-attachments/assets/8340e21d-5e04-40f4-92b1-17f2afe78101" />
+
+**Admin Panel:**
+
+**Create A Restaurant & Add A Product:**
+
+<img width="300" alt="08" src="https://github.com/user-attachments/assets/d3be9fad-d7e8-4ef6-9a43-73ed4574b70f" />
+
+<img width="300" alt="09" src="https://github.com/user-attachments/assets/3fa42a37-27c2-45b6-84ef-d8b681f709f1" />
+
+<img width="300" alt="10" src="https://github.com/user-attachments/assets/cf965520-a296-40be-b790-b52c99b6a3e1" />
 
 
 
