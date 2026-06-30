@@ -37,18 +37,17 @@ Now, youre in. from here, i will show how to use the app using screenshots and d
 
 **Register A New Account:**
 
+<img width="300" alt="01" src="https://github.com/user-attachments/assets/a3f0cd54-7c2d-410c-9c31-27f0f454afc7" />
 
-<img width="616" height="1420" alt="01" src="https://github.com/user-attachments/assets/a3f0cd54-7c2d-410c-9c31-27f0f454afc7" />
+<img width="300" alt="03" src="https://github.com/user-attachments/assets/cf2be4a1-fc3c-458b-b987-45ebf229c1c3" />
 
-<img width="616" height="1420" alt="03" src="https://github.com/user-attachments/assets/cf2be4a1-fc3c-458b-b987-45ebf229c1c3" />
+<img width="300" alt="04" src="https://github.com/user-attachments/assets/17ebb599-e147-4af6-ad5f-73843bf0a6c6" />
 
-<img width="616" height="1420" alt="04" src="https://github.com/user-attachments/assets/17ebb599-e147-4af6-ad5f-73843bf0a6c6" />
-
-<img width="616" height="1420" alt="05" src="https://github.com/user-attachments/assets/324c892a-f608-4021-86ee-4b42c3db9ee4" />
+<img width="300" alt="05" src="https://github.com/user-attachments/assets/324c892a-f608-4021-86ee-4b42c3db9ee4" />
 
 **Success**
 
-<img width="616" height="1420" alt="06" src="https://github.com/user-attachments/assets/c44c30cf-42e8-489d-8623-a88d77ca7b8c" />
+<img width="300" alt="06" src="https://github.com/user-attachments/assets/c44c30cf-42e8-489d-8623-a88d77ca7b8c" />
 
 
 
