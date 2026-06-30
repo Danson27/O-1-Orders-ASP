@@ -48,7 +48,6 @@ Now, youre in. from here, i will show how to use the app using screenshots and d
 
 **Success**
 
-
 <img width="616" height="1420" alt="06" src="https://github.com/user-attachments/assets/c44c30cf-42e8-489d-8623-a88d77ca7b8c" />
 
 
