@@ -33,9 +33,10 @@ We use Docker to manage the backend database and API services.
 1. Open **Android Studio** and navigate to **More Actions > Virtual Device Manager**.
 2. Start your preferred Android emulator.
 3. In a new terminal tab, navigate to the mobile directory and start the Expo server:
-    
+    ```bash
     cd ex5_mobile
     npx expo start
+    ```
     
 4. Press **`a`** in the terminal to launch the application on the Android emulator.
 
