@@ -1,6 +1,7 @@
 # O(1) Orders
 
-A full-stack mobile ordering platform developed by Eli, Liran, and Dan. O(1) Orders streamlines the restaurant ordering process, featuring a dedicated customer app for placing orders and a comprehensive admin dashboard for managing restaurants, live menus, and incoming order statuses.
+A full-stack mobile ordering platform developed by Eli, Liran, and Dan as a semester-long Computer Science class project at Bar-Ilan University. O(1) Orders streamlines the restaurant ordering process, featuring a dedicated customer app for placing orders and a comprehensive admin dashboard for managing restaurants, live menus, and incoming order statuses.
+
 
 ## 🛠 Tech Stack
 * **Frontend:** React Native (Expo)
