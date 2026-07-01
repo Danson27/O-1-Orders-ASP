@@ -105,6 +105,10 @@ Now, youre in. from here, i will show how to use the app using screenshots and d
 
 <img width="300" alt="25" src="https://github.com/user-attachments/assets/0af276d9-fcee-4a57-a91d-5a02f77f48d1" />
 
+**Additional Features:**
+**Sort By Proximity:**
+
+<img width="300" alt="image" src="https://github.com/user-attachments/assets/f77e857c-5202-42a3-82f0-6150bd868fa5" />
 
 
 
