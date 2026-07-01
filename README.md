@@ -23,8 +23,9 @@ Our environment is fully containerized to ensure a seamless setup process. Ensur
 We use Docker to manage the backend database and API services.
 1. Open **Docker Desktop**.
 2. Run the following command in the root directory to build and start the containers in detached mode:
-    
+    ```bash
     docker compose up -d
+    ```
     
 *(Note: To completely reset the database and wipe cached users/orders, you can run `docker compose down -v` followed by `docker compose up -d`).*
 
