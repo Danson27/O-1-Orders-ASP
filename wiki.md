@@ -106,11 +106,26 @@ Now, youre in. from here, i will show how to use the app using screenshots and d
 <img width="300" alt="25" src="https://github.com/user-attachments/assets/0af276d9-fcee-4a57-a91d-5a02f77f48d1" />
 
 **Additional Features:**
+
 **Sort By Proximity:**
 
 <img width="300" alt="image" src="https://github.com/user-attachments/assets/f77e857c-5202-42a3-82f0-6150bd868fa5" />
 
+**Sort By Rating (High to Low / Low to High):**
 
+<img width="300" alt="image" src="https://github.com/user-attachments/assets/a2741907-360d-4bba-b85a-fef6ab57956e" />
+
+<img width="300" alt="image" src="https://github.com/user-attachments/assets/b7b53f57-73b0-4681-9159-c09494909db9" />
+
+**Filter For Kosher Restautants Only:**
+
+<img width="300" alt="image" src="https://github.com/user-attachments/assets/7d2a44a2-0c7b-4312-a7fe-cf7ade1954d7" />
+
+**Toggle Between Dark Mode and Light Mode**
+
+<img width="300" alt="image" src="https://github.com/user-attachments/assets/e7c13c5a-32d4-4de5-98ce-c203219dd647" />
+
+<img width="300" alt="image" src="https://github.com/user-attachments/assets/32890399-37b8-4903-aa34-d4e6a6b4921d" />
 
 
 
